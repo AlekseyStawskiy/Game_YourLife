@@ -12,7 +12,7 @@ const cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,100);
 
 function resize(){
   const w=window.innerWidth,h=window.innerHeight,a=w/h;
-  const halfW=7.2,halfH=7.5;
+  const halfW=5.8,halfH=7.5;
   let sx=halfW,sy=halfW/a;
   if(sy<halfH){sy=halfH;sx=halfH*a}
   renderer.setSize(w,h);
@@ -23,9 +23,11 @@ window.addEventListener('resize',resize);
 resize();
 
 let ang=Math.PI/4;
+let wallB,wallL;
 function placeCam(){
   cam.position.set(Math.cos(ang)*14,10,Math.sin(ang)*14);
   cam.lookAt(0,1.3,0);
+  if(wallB){wallB.visible=cam.position.z>0;wallL.visible=cam.position.x>0}
 }
 placeCam();
 
@@ -36,8 +38,8 @@ function box(w,h,d,m,x,y,z,cast=true){
 }
 
 box(8,0.3,8,mat(0x3b4a7a),0,-0.15,0,false);
-box(8,4,0.3,mat(0x6a5f9a),0,2,-4.15,false);
-box(0.3,4,8,mat(0x5a6aa8),-4.15,2,0,false);
+wallB=box(8,4,0.3,mat(0x6a5f9a),0,2,-4.15,false);
+wallL=box(0.3,4,8,mat(0x5a6aa8),-4.15,2,0,false);placeCam();
 
 box(3,0.5,4.2,mat(0x23294d),1.8,0.25,-1.9);
 box(2.8,0.25,3.2,mat(0x4a56a0),1.8,0.62,-1.4);
@@ -69,16 +71,39 @@ const lamp1=new THREE.PointLight(0xff9a3c,28,9);lamp1.position.set(3.4,1.4,-3.2)
 const lamp2=new THREE.PointLight(0xff9a3c,16,7);lamp2.position.set(0.3,1.2,-3.4);scene.add(lamp2);
 const win=new THREE.PointLight(0x9fc8ff,22,10);win.position.set(-3.2,2.4,2.0);scene.add(win);
 
-let drag=false,lx=0;
 const el=renderer.domElement;
-el.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX});
-el.addEventListener('pointermove',e=>{
-  if(!drag)return;
-  ang-=(e.clientX-lx)*0.006;lx=e.clientX;
-  ang=Math.max(Math.PI/4-0.5,Math.min(Math.PI/4+0.5,ang));
-  placeCam();
+el.style.touchAction='none';
+const ptrs=new Map();
+let pd=0;
+function clampZoom(z){return Math.max(0.6,Math.min(3,z))}
+el.addEventListener('pointerdown',e=>{
+  el.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){const p=[...ptrs.values()];pd=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}
 });
-addEventListener('pointerup',()=>{drag=false});
+el.addEventListener('pointermove',e=>{
+  const p=ptrs.get(e.pointerId);
+  if(!p)return;
+  if(ptrs.size===1){
+    ang-=(e.clientX-p.x)*0.006;
+    p.x=e.clientX;p.y=e.clientY;
+    placeCam();
+  }else if(ptrs.size===2){
+    p.x=e.clientX;p.y=e.clientY;
+    const q=[...ptrs.values()];
+    const d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);
+    if(pd>0){cam.zoom=clampZoom(cam.zoom*d/pd);cam.updateProjectionMatrix()}
+    pd=d;
+  }
+});
+function up(e){ptrs.delete(e.pointerId);pd=0}
+el.addEventListener('pointerup',up);
+el.addEventListener('pointercancel',up);
+el.addEventListener('wheel',e=>{
+  e.preventDefault();
+  cam.zoom=clampZoom(cam.zoom*(e.deltaY<0?1.1:0.9));
+  cam.updateProjectionMatrix();
+},{passive:false});
 
 function loop(){renderer.render(scene,cam);requestAnimationFrame(loop)}
 loop();
