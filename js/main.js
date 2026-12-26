@@ -11,9 +11,12 @@ scene.background=new THREE.Color(0x0a0f1e);
 const cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,100);
 
 function resize(){
-  const w=window.innerWidth,h=window.innerHeight,s=7.5,a=w/h;
+  const w=window.innerWidth,h=window.innerHeight,a=w/h;
+  const halfW=7.2,halfH=7.5;
+  let sx=halfW,sy=halfW/a;
+  if(sy<halfH){sy=halfH;sx=halfH*a}
   renderer.setSize(w,h);
-  cam.left=-s*a;cam.right=s*a;cam.top=s;cam.bottom=-s;
+  cam.left=-sx;cam.right=sx;cam.top=sy;cam.bottom=-sy;
   cam.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize);
