@@ -48,6 +48,12 @@ export async function boot(scene){
   P(60,t('lg'));
   try{
     user=await waitUser();
+    if(user){
+      try{
+        await user.reload();
+        await user.getIdToken(true);
+      }catch(e){}
+    }
     if(user&&!user.emailVerified){
       hideLoader();
       user=await requireVerified(user);

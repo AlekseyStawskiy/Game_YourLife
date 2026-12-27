@@ -3,9 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <title>Your Life</title>
 <script>
-window.__v='43';
+window.__v='44';
+(function(){
+  try{
+    fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+      if(j&&j.v&&j.v!==window.__v&&!sessionStorage.getItem('upd'+j.v)){
+        sessionStorage.setItem('upd'+j.v,'1');
+        var u=new URL(location.href);
+        u.searchParams.set('x',j.v);
+        location.replace(u.toString());
+      }
+    }).catch(function(){});
+  }catch(e){}
+})();
 function showErr(t){
   var d=document.createElement('div');
   d.style.cssText='position:fixed;left:0;top:0;right:0;z-index:99999;background:#900;color:#fff;padding:10px;font:14px monospace;word-break:break-all';
@@ -13,10 +27,10 @@ function showErr(t){
   document.documentElement.appendChild(d);
 }
 window.onerror=function(m,s,l,c){showErr('ERROR: '+m+' ('+(s||'').split('/').pop()+' '+l+':'+c+')')};
-window.addEventListener('unhandledrejection',function(e){showErr('ERROR: '+((e.reason&&(e.reason.code||e.reason.message))||e.reason))});
+window.addEventListener('unhandledrejection',function(e){showErr('ERROR: '+((e.reason&&(e.reason.code||e.reason.message))||e.reason)+' [v'+window.__v+']')});
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="css/style.css?v=43">
+<link rel="stylesheet" href="css/style.css?v=44">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
