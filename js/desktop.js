@@ -3,6 +3,7 @@ const {getUI}=await import('./i18n.js?v='+V);
 const {JOBS}=await import('./jobs.js?v='+V);
 const {getWallet,getJobLevel,jobShifts,payTiers,JOB_MAX,JOB_STEP}=await import('./economy.js?v='+V);
 const {doSignOut}=await import('./auth.js?v='+V);
+const {clockText,weatherIcon}=await import('./gametime.js?v='+V);
 
 const L={
   ru:{work:'Работа',bank:'Банк',settings:'Настройки',shop:'Магазин',mail:'Почта',soon:'Скоро',hint:'Чтобы начать смену, откройте карту 🌍 и выберите работу.',balance:'Баланс',total:'Всего смен',byjob:'По работам',shifts:'Смен: {n}',lvl:'Уровень',pay:'Награда за смену: до {n} $',next:'До следующего уровня: {n}',max:'Максимальный уровень',nick:'Ник',mailf:'Почта',profile:'Открыть профиль',logout:'Выйти из аккаунта',off:'Выключить',back:'Назад'},
@@ -52,8 +53,7 @@ export function openDesktop(ctx){
   screen.appendChild(bar);
 
   const tickClock=()=>{
-    const d=new Date();
-    clock.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    clock.textContent=weatherIcon()+' '+clockText();
   };
   tickClock();
   const iv=setInterval(tickClock,15000);
