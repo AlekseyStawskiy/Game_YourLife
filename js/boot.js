@@ -3,7 +3,7 @@ const {loadLists,getHead,buildCharacter,avatarURL}=await import('./character.js?
 const {t,getUI,initUI,setUI,applyStatic,loadTr,IDX}=await import('./i18n.js?v='+V);
 const {$}=await import('./util.js?v='+V);
 const {LMAP}=await import('./languages.js?v='+V);
-const {waitUser,showAuth,loadProfile,writeProfile,setCurrent}=await import('./auth.js?v='+V);
+const {waitUser,showAuth,requireVerified,loadProfile,writeProfile,setCurrent}=await import('./auth.js?v='+V);
 const {showRegistration,createHero,SPOT,PROFILE_V}=await import('./registration.js?v='+V);
 const {claimNick,nickKey}=await import('./nick.js?v='+V);
 const {openProfile}=await import('./profile.js?v='+V);
@@ -48,6 +48,10 @@ export async function boot(scene){
   P(60,t('lg'));
   try{
     user=await waitUser();
+    if(user&&!user.emailVerified){
+      hideLoader();
+      user=await requireVerified(user);
+    }
     P(85,t('lh'));
     if(user)p=await loadProfile(user);
   }catch(e){fail=e}
