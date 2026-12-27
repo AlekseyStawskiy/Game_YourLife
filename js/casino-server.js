@@ -1,6 +1,6 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-const URL_FN='https://hjxmgesnhnrtzxhxyshe.supabase.co/functions/v1/dynamic-api';
+const URL_FN='https://hjxmgesnhnrtzxhxyshe.supabase.co/functions/v1/smooth-function';
 export const MINBET=50;
 export const MAXBET=1000000;
 
