@@ -9,10 +9,12 @@ const SB_URL='https://hjxmgesnhnrtzxhxyshe.supabase.co';
 const SB_KEY='sb_publishable_'+'BPGk7qmourugUzWD8LL7oQ_P7CraCbV';
 const PUBLIC=['restaurant','garden','casino'];
 const PH={ru:'Сообщение в чат',uk:'Повідомлення в чат',en:'Chat message',de:'Chat-Nachricht',es:'Mensaje al chat'};
+const MAXLOG=200;
 
-let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0;
+let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,histDone=false;
 const known=new Set();
 const looks=new Map();
+const log=[];
 const okPt=p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[0])<30&&Math.abs(p[1])<30;
 const okF=f=>typeof f==='string'&&f.length>3&&f.length<200&&!/\.\.|:|^\/|\\/.test(f)&&/\.(jpe?g|png|webp)$/i.test(f);
 
@@ -53,10 +55,14 @@ function nickColor(s){
 
 function chatUI(){
   if(ui)return ui;
+  const st=document.createElement('style');
+  st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}';
+  document.head.appendChild(st);
   const wrap=document.createElement('div');
   wrap.style.cssText='position:fixed;left:92px;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:19;display:none;flex-direction:column;gap:6px;font-family:sans-serif;pointer-events:none';
   const list=document.createElement('div');
-  list.style.cssText='display:flex;flex-direction:column;gap:4px;align-items:flex-start;pointer-events:none';
+  list.id='yl-chatlist';
+  list.style.cssText='display:flex;flex-direction:column;gap:4px;align-items:flex-start;max-height:230px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding-right:4px;pointer-events:auto';
   const row=document.createElement('div');
   row.style.cssText='display:flex;gap:6px;pointer-events:auto';
   const inp=document.createElement('input');
@@ -79,48 +85,58 @@ function chatUI(){
   return ui;
 }
 
-async function addMsg(name,g,f,text,key){
-  const u=chatUI();
+function rowFor(m){
   const row=document.createElement('div');
-  row.style.cssText='display:flex;align-items:flex-start;gap:7px;padding:5px 10px 5px 6px;border-radius:14px;background:rgba(8,14,44,0.74);border:1px solid rgba(110,185,255,0.35);max-width:100%;box-sizing:border-box;transition:opacity 0.5s';
+  row.style.cssText='display:flex;align-items:flex-start;gap:7px;padding:5px 10px 5px 6px;border-radius:14px;background:rgba(8,14,44,0.78);border:1px solid rgba(110,185,255,0.35);max-width:100%;box-sizing:border-box;flex:none';
   const ic=document.createElement('canvas');
   ic.width=ic.height=56;
   ic.style.cssText='width:28px;height:28px;border-radius:50%;border:2px solid rgba(110,185,255,0.85);background:#1c2040;flex:none;box-sizing:border-box';
   const col=document.createElement('div');
   col.style.cssText='min-width:0;display:flex;flex-direction:column;gap:1px';
   const nk=document.createElement('div');
-  nk.textContent=name;
-  nk.style.cssText='font:700 12px sans-serif;color:'+nickColor(String(key||name));
+  nk.textContent=m.n;
+  nk.style.cssText='font:700 12px sans-serif;color:'+nickColor(String(m.u||m.n));
   const tx=document.createElement('div');
-  tx.textContent=text;
+  tx.textContent=m.t;
   tx.style.cssText='font:500 14px sans-serif;color:#fff;word-break:break-word;text-shadow:0 1px 3px #000';
   col.appendChild(nk);
   col.appendChild(tx);
   row.appendChild(ic);
   row.appendChild(col);
-  u.list.appendChild(row);
-  while(u.list.children.length>7)u.list.removeChild(u.list.firstChild);
-  setTimeout(()=>{
-    row.style.opacity='0';
-    setTimeout(()=>{if(row.parentNode)row.parentNode.removeChild(row)},600);
-  },25000);
-  const H=await headFor(g,f);
-  if(H&&H.cut){
+  headFor(m.g,m.f).then(H=>{
     const c=ic.getContext('2d');
     c.fillStyle='#1c2040';
     c.fillRect(0,0,56,56);
-    const sw=H.cut.width,sh=Math.min(H.cut.height,H.cut.width);
-    c.drawImage(H.cut,0,0,sw,sh,0,0,56,56*sh/sw);
-  }else{
-    const c=ic.getContext('2d');
-    c.fillStyle='#1c2040';
-    c.fillRect(0,0,56,56);
-    c.fillStyle='#fff';
-    c.font='700 30px sans-serif';
-    c.textAlign='center';
-    c.textBaseline='middle';
-    c.fillText(String(name).slice(0,1).toUpperCase(),28,30);
-  }
+    if(H&&H.cut){
+      const sw=H.cut.width,sh=Math.min(H.cut.height,H.cut.width);
+      c.drawImage(H.cut,0,0,sw,sh,0,0,56,56*sh/sw);
+    }else{
+      c.fillStyle='#fff';
+      c.font='700 30px sans-serif';
+      c.textAlign='center';
+      c.textBaseline='middle';
+      c.fillText(String(m.n).slice(0,1).toUpperCase(),28,30);
+    }
+  });
+  return row;
+}
+
+function addMsg(name,g,f,text,key,mine){
+  const u=chatUI();
+  const m={n:name,g:g||'',f:f||'',t:text,u:key,ts:Date.now()};
+  log.push(m);
+  if(log.length>MAXLOG)log.shift();
+  const near=u.list.scrollHeight-u.list.scrollTop-u.list.clientHeight<60;
+  u.list.appendChild(rowFor(m));
+  while(u.list.children.length>MAXLOG)u.list.removeChild(u.list.firstChild);
+  if(near||mine)u.list.scrollTop=u.list.scrollHeight;
+}
+
+function rebuild(){
+  const u=chatUI();
+  u.list.innerHTML='';
+  log.forEach(m=>u.list.appendChild(rowFor(m)));
+  u.list.scrollTop=u.list.scrollHeight;
 }
 
 function sendChat(){
@@ -137,7 +153,7 @@ function sendChat(){
     const r=ch.send({type:'broadcast',event:'chat',payload:{u:uid,n:myName,g:lk.g||'',f:lk.f||'',t:text}});
     if(r&&r.catch)r.catch(()=>{});
   }catch(e){}
-  addMsg(myName,lk.g,lk.f,text,uid);
+  addMsg(myName,lk.g,lk.f,text,uid,true);
 }
 
 async function client(){
@@ -157,6 +173,8 @@ async function leave(){
   if(g&&g.remoteClear)g.remoteClear();
   known.clear();
   looks.clear();
+  log.length=0;
+  histDone=false;
   if(ui)ui.list.innerHTML='';
   const c=ch;
   ch=null;
@@ -228,6 +246,19 @@ async function join(id){
   };
   channel
     .on('presence',{event:'sync'},()=>sync(channel,uid))
+    .on('presence',{event:'join'},p=>{
+      const key=p&&p.key;
+      if(!key||key===uid||!log.length)return;
+      const others=Object.keys(channel.presenceState()).filter(k=>k!==key).sort();
+      if(others[0]!==uid)return;
+      setTimeout(()=>{
+        if(ch!==channel||!log.length)return;
+        try{
+          const r=channel.send({type:'broadcast',event:'hist',payload:{to:key,m:log.slice(-60)}});
+          if(r&&r.catch)r.catch(()=>{});
+        }catch(e){}
+      },900);
+    })
     .on('broadcast',{event:'mv'},m=>{
       const d=m&&m.payload;
       if(!d||d.u===uid||typeof d.u!=='string'||!Array.isArray(d.p))return;
@@ -239,7 +270,19 @@ async function join(id){
       if(!d||d.u===uid||typeof d.u!=='string'||typeof d.t!=='string')return;
       const tx=d.t.trim().slice(0,120);
       if(!tx)return;
-      addMsg(String(d.n||'?').slice(0,24),d.g,d.f,tx,d.u);
+      addMsg(String(d.n||'?').slice(0,24),d.g,d.f,tx,d.u,false);
+    })
+    .on('broadcast',{event:'hist'},m=>{
+      const d=m&&m.payload;
+      if(!d||d.to!==uid||!Array.isArray(d.m)||histDone)return;
+      histDone=true;
+      const old=d.m.slice(-60).filter(x=>x&&typeof x.t==='string'&&typeof x.u==='string').map(x=>({n:String(x.n||'?').slice(0,24),g:x.g||'',f:x.f||'',t:x.t.slice(0,120),u:x.u,ts:Number(x.ts)||0}));
+      const cur=log.slice();
+      log.length=0;
+      old.forEach(x=>log.push(x));
+      cur.forEach(x=>log.push(x));
+      while(log.length>MAXLOG)log.shift();
+      rebuild();
     })
     .subscribe(s=>{
       if(s==='SUBSCRIBED'&&t===tok){
