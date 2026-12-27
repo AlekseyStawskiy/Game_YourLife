@@ -1,8 +1,8 @@
 const V=window.__v||'0';
-const {t,getUI,setUI,applyStatic}=await import('./i18n.js?v='+V);
-const {$,INP,LST,BTN,maxBirth,validBirth,calcAge,isBday,fmtDate,mountPicker,sheet}=await import('./util.js?v='+V);
+const {t,getUI,setUI}=await import('./i18n.js?v='+V);
+const {INP,LST,BTN,maxBirth,validBirth,calcAge,isBday,fmtDate,mountPicker,sheet}=await import('./util.js?v='+V);
 const {countries,countryBy}=await import('./countries.js?v='+V);
-const {langs,langBy}=await import('./languages.js?v='+V);
+const {langs}=await import('./languages.js?v='+V);
 const {saveProfile,doSignOut}=await import('./auth.js?v='+V);
 
 let profEl=null;
@@ -102,15 +102,6 @@ export function openProfile(p,H){
     b.appendChild(span(C.flag,'font-size:30px;line-height:1;filter:drop-shadow(0 0 8px rgba(110,185,255,0.95))'));
     b.appendChild(span(C.name,TXT));
     b.appendChild(span('\u270E',EDIT));
-    info.appendChild(b);
-  }
-
-  const Lg=p.ui?langBy(getUI(),p.ui):null;
-  if(Lg){
-    const b=pill(false,()=>{});
-    b.style.cursor='default';
-    b.appendChild(span('🌐','font-size:22px;line-height:1'));
-    b.appendChild(span(Lg.flag+' '+Lg.name,TXT));
     info.appendChild(b);
   }
 
