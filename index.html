@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Your Life</title>
 <script>
-window.__v='28';
+window.__v='29';
 function showErr(t){
   var d=document.createElement('div');
   d.style.cssText='position:fixed;left:0;top:0;right:0;z-index:99999;background:#900;color:#fff;padding:10px;font:14px monospace;word-break:break-all';
   d.textContent=t;
   document.documentElement.appendChild(d);
 }
-window.onerror=function(m,s,l,c){showErr('ОШИБКА: '+m+' ('+(s||'').split('/').pop()+' '+l+':'+c+')')};
-window.addEventListener('unhandledrejection',function(e){showErr('ОШИБКА: '+((e.reason&&(e.reason.code||e.reason.message))||e.reason))});
+window.onerror=function(m,s,l,c){showErr('ERROR: '+m+' ('+(s||'').split('/').pop()+' '+l+':'+c+')')};
+window.addEventListener('unhandledrejection',function(e){showErr('ERROR: '+((e.reason&&(e.reason.code||e.reason.message))||e.reason))});
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=29">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
@@ -28,14 +28,14 @@ window.addEventListener('unhandledrejection',function(e){showErr('ОШИБКА: 
 <img class="art" src="%D0%A4%D0%BE%D1%82%D0%BE%20%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B0/your_life_640x360.png" alt="Your Life" onerror="this.style.display='none';document.getElementById('lt').style.display='block'">
 <h1 id="lt">Your Life</h1>
 <div class="lb">
-<div id="ltext">Загрузка…</div>
+<div id="ltext">...</div>
 <div class="track"><div id="lfill"></div></div>
 <div id="lpct">0%</div>
 </div>
 </div>
 <script>
 (function(){
-  var cur=0,tgt=55,txt='Загрузка…';
+  var cur=0,tgt=55,txt='...';
   function ui(){
     var f=document.getElementById('lfill'),p=document.getElementById('lpct'),t=document.getElementById('ltext');
     if(f)f.style.width=cur+'%';
