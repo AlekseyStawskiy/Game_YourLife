@@ -114,49 +114,141 @@ function tex(cv){
   return t;
 }
 const col=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.85,emissive:c,emissiveIntensity:0.45});
-function pic(t){
-  return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.55,roughness:1});
+
+function feather(cv,fx,fy){
+  const o=document.createElement('canvas');
+  o.width=cv.width;o.height=cv.height;
+  const g=o.getContext('2d');
+  g.drawImage(cv,0,0);
+  g.globalCompositeOperation='destination-in';
+  let q=g.createLinearGradient(0,0,o.width,0);
+  q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(fx,'#000');q.addColorStop(1-fx,'#000');q.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=q;g.fillRect(0,0,o.width,o.height);
+  q=g.createLinearGradient(0,0,0,o.height);
+  q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(fy,'#000');q.addColorStop(1-fy,'#000');q.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=q;g.fillRect(0,0,o.width,o.height);
+  return o;
 }
-function boxMesh(w,h,d,mats,x,y,z){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats);
-  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
+
+function oval(cv){
+  const o=document.createElement('canvas');
+  o.width=cv.width;o.height=cv.height;
+  const g=o.getContext('2d');
+  g.drawImage(cv,0,0);
+  g.globalCompositeOperation='destination-in';
+  g.translate(o.width/2,o.height/2);
+  g.scale(o.width/2,o.height/2);
+  const q=g.createRadialGradient(0,0,0,0,0,1);
+  q.addColorStop(0,'#000');q.addColorStop(0.74,'#000');q.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=q;g.fillRect(-1,-1,2,2);
+  return o;
+}
+
+function proj(geo,ox,oy,b){
+  const p=geo.attributes.position,uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){
+    uv[i*2]=(p.getX(i)+ox-b[0])/(b[1]-b[0]);
+    uv[i*2+1]=(p.getY(i)+oy-b[2])/(b[3]-b[2]);
+  }
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  return geo;
+}
+
+function layer(geo,pos,b,cv,k){
+  const gg=geo.clone();
+  gg.scale(k[0],k[1],k[2]);
+  proj(gg,pos[0],pos[1],b);
+  const t=tex(cv);
+  const m=new THREE.MeshStandardMaterial({map:t,transparent:true,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.55,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const mesh=new THREE.Mesh(gg,m);
+  mesh.position.set(pos[0],pos[1],pos[2]);
+  return mesh;
+}
+
+function solid(geo,mat,x,y,z){
+  const m=new THREE.Mesh(geo,mat);
+  m.position.set(x,y,z);
+  m.castShadow=true;m.receiveShadow=true;
   return m;
 }
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 export async function buildCharacter(sex,hi,oi){
   const H=await getHead(sex,hi),O=await getOutfit(sex,oi);
   const f=sex==='f';
-  const TW=f?0.66:0.74,LW=f?0.33:0.36,LX=f?0.165:0.18,HW=f?0.46:0.5,HH=f?0.56:0.6;
   const g=new THREE.Group();
-  const white=col(0xf2f2f2);
+  const skin=col(H.skin);
+  const hairC=new THREE.Color(H.hair),skinC=new THREE.Color(H.skin);
+  const topC=new THREE.Color(O.topC),botC=new THREE.Color(O.botC);
 
-  g.add(boxMesh(0.34,0.12,0.46,white,-0.18,0.06,0.05));
-  g.add(boxMesh(0.34,0.12,0.46,white,0.18,0.06,0.05));
-
-  const bc=col(O.botC);
+  const LX=f?0.14:0.15;
+  const shoe=col(0xf2f2f2);
   for(const s of [-1,1]){
-    let front=bc;
-    if(O.bot){
-      const t=tex(O.bot);
-      t.repeat.set(0.5,1);
-      t.offset.set(s<0?0:0.5,0);
-      front=pic(t);
-    }
-    g.add(boxMesh(LW,0.9,0.34,[bc,bc,bc,bc,front,bc],s*LX,0.57,0));
+    const sg=new THREE.SphereGeometry(1,20,14);
+    sg.scale(0.14,0.085,0.24);
+    g.add(solid(sg,shoe,s*LX,0.085,0.06));
   }
 
-  const tc=col(O.topC);
-  const tfront=O.top?pic(tex(O.top)):tc;
-  g.add(boxMesh(TW,0.8,0.4,[tc,tc,tc,tc,tfront,tc],0,1.42,0));
+  const legG=new THREE.CylinderGeometry(f?0.15:0.16,0.11,0.95,24,1,false);
+  const legBase=col(O.botC);
+  for(const s of [-1,1]){
+    g.add(solid(legG,legBase,s*LX,0.55,0));
+    if(O.bot)g.add(layer(legG,[s*LX,0.55,0],[-0.34,0.34,0.075,1.12],feather(O.bot,0.1,0.03),[1.03,1,1.05]));
+  }
 
-  const skin=col(H.skin);
-  g.add(boxMesh(0.14,0.1,0.14,skin,0,1.86,0));
-  g.add(boxMesh(0.12,0.14,0.12,skin,-(TW/2+0.06),1.08,0.02));
-  g.add(boxMesh(0.12,0.14,0.12,skin,TW/2+0.06,1.08,0.02));
+  const prof=f
+   ?[[0.001,-0.47],[0.27,-0.46],[0.315,-0.36],[0.27,-0.18],[0.215,-0.02],[0.235,0.15],[0.27,0.3],[0.26,0.4],[0.16,0.46],[0.001,0.47]]
+   :[[0.001,-0.47],[0.26,-0.46],[0.30,-0.38],[0.28,-0.2],[0.265,-0.05],[0.29,0.15],[0.33,0.32],[0.30,0.42],[0.17,0.47],[0.001,0.48]];
+  const tg=new THREE.LatheGeometry(prof.map(p=>new THREE.Vector2(p[0],p[1])),32);
+  tg.scale(1,1,0.62);
+  const cols=[],tp=tg.attributes.position;
+  for(let i=0;i<tp.count;i++){
+    const k=clamp((tp.getY(i)+0.26)/0.1,0,1);
+    const c=new THREE.Color().copy(botC).lerp(topC,k).multiplyScalar(1.45);
+    cols.push(c.r,c.g,c.b);
+  }
+  tg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  g.add(solid(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9}),0,1.4,0));
+  if(O.bot)g.add(layer(tg,[0,1.4,0],[-0.34,0.34,0.075,1.12],feather(O.bot,0.1,0.03),[1.02,1,1.04]));
+  if(O.top)g.add(layer(tg,[0,1.4,0],[-0.43,0.43,1.12,1.88],feather(O.top,0.1,0.04),[1.02,1,1.04]));
 
-  const hc=col(H.hair);
-  const hfront=H.cv?pic(tex(H.cv)):skin;
-  g.add(boxMesh(HW,HH,0.46,[hc,hc,hc,skin,hfront,hc],0,1.9+HH/2,0));
+  const armG=new THREE.CapsuleGeometry(0.075,0.5,6,14);
+  const armM=col(O.topC);
+  const ax=f?0.36:0.4;
+  for(const s of [-1,1]){
+    const a=solid(armG,armM,s*ax,1.42,0);
+    a.rotation.z=s*0.07;
+    g.add(a);
+    const hg=new THREE.SphereGeometry(0.07,14,12);
+    g.add(solid(hg,skin,s*(ax+0.045),1.07,0.01));
+  }
+
+  g.add(solid(new THREE.CylinderGeometry(0.075,0.085,0.18,16),skin,0,1.9,0));
+
+  const hg=new THREE.SphereGeometry(1,36,28);
+  const hp=hg.attributes.position,hcols=[];
+  for(let i=0;i<hp.count;i++){
+    const t=clamp((hp.getY(i)-0.22)*3+(-hp.getZ(i))*1.6,0,1);
+    const c=new THREE.Color().copy(skinC).lerp(hairC,t).multiplyScalar(1.45);
+    hcols.push(c.r,c.g,c.b);
+  }
+  hg.setAttribute('color',new THREE.Float32BufferAttribute(hcols,3));
+  hg.scale(0.25,0.31,0.27);
+  g.add(solid(hg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9}),0,2.15,0));
+
+  if(f){
+    const lg=new THREE.SphereGeometry(1,24,18);
+    lg.scale(0.28,0.55,0.17);
+    g.add(solid(lg,col(H.hair),0,1.98,-0.14));
+  }
+
+  if(H.cv){
+    const pg=new THREE.SphereGeometry(1,30,24,Math.PI/2-0.8,1.6,0.3,2.3);
+    const fc=oval(H.cv);
+    const hh=0.38*fc.height/fc.width;
+    g.add(layer(pg,[0,2.15,0],[-0.19,0.19,2.15-hh/2+0.02,2.15+hh/2+0.02],fc,[0.2545,0.3165,0.2775]));
+  }
 
   g.scale.setScalar(0.85);
   g.rotation.y=Math.PI/4;
