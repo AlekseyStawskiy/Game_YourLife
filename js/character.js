@@ -67,25 +67,44 @@ function cutout(img){
     if(y>0)push(p-w);
     if(y<h-1)push(p+w);
   }
-  const seen=new Uint8Array(N);
-  for(let s=0;s<N;s++){
-    if(m[s]||seen[s]||!near(s,34))continue;
-    const comp=[];
-    let sp2=0,top=h;
-    const push2=p=>{if(!m[p]&&!seen[p]&&near(p,34)){seen[p]=1;st[sp2++]=p}};
-    seen[s]=1;st[sp2++]=s;
-    while(sp2){
-      const p=st[--sp2],x=p%w,y=(p/w)|0;
-      comp.push(p);
-      if(y<top)top=y;
-      if(x>0)push2(p-1);
-      if(x<w-1)push2(p+1);
-      if(y>0)push2(p-w);
-      if(y<h-1)push2(p+w);
-    }
-    if(comp.length>N*0.006&&top>h*0.42)comp.forEach(p=>{m[p]=1});
-  }
   const lite=(p,mn,sd)=>{const i=p*4,a=d[i],b=d[i+1],c=d[i+2];return Math.min(a,b,c)>mn&&Math.max(a,b,c)-Math.min(a,b,c)<sd};
+  const sdiff=(p,q)=>{const i=p*4,j=q*4;return Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2])};
+  const hasM=p=>{const x=p%w,y=(p/w)|0;return (x>0&&m[p-1])||(x<w-1&&m[p+1])||(y>0&&m[p-w])||(y<h-1&&m[p+w])};
+  let fr=[];
+  for(let p=0;p<N;p++)if(!m[p]&&hasM(p))fr.push(p);
+  for(let dep=0;dep<45&&fr.length;dep++){
+    const add=[];
+    for(let a=0;a<fr.length;a++){
+      const p=fr[a];
+      if(m[p])continue;
+      const x=p%w,y=(p/w)|0;
+      const low=y>h*0.86;
+      if(dep>=6&&y<h*0.5)continue;
+      if(low&&dep>=30)continue;
+      if(!low&&!lite(p,170,50))continue;
+      if(low&&!lite(p,150,45))continue;
+      const lim=low?30:12;
+      let ok=false;
+      if(x>0&&m[p-1]&&sdiff(p,p-1)<=lim)ok=true;
+      else if(x<w-1&&m[p+1]&&sdiff(p,p+1)<=lim)ok=true;
+      else if(y>0&&m[p-w]&&sdiff(p,p-w)<=lim)ok=true;
+      else if(y<h-1&&m[p+w]&&sdiff(p,p+w)<=lim)ok=true;
+      if(ok)add.push(p);
+    }
+    const nf=[];
+    for(let a=0;a<add.length;a++){
+      const p=add[a];
+      m[p]=1;
+    }
+    for(let a=0;a<add.length;a++){
+      const p=add[a],x=p%w,y=(p/w)|0;
+      if(x>0&&!m[p-1])nf.push(p-1);
+      if(x<w-1&&!m[p+1])nf.push(p+1);
+      if(y>0&&!m[p-w])nf.push(p-w);
+      if(y<h-1&&!m[p+w])nf.push(p+w);
+    }
+    fr=nf;
+  }
   const peel=(mn,sd,ymin)=>{
     const rm=[];
     for(let y=ymin;y<h;y++)for(let x=0;x<w;x++){
@@ -96,7 +115,29 @@ function cutout(img){
     rm.forEach(p=>{m[p]=1});
   };
   for(let it=0;it<3;it++)peel(185,45,0);
-  for(let it=0;it<6;it++)peel(150,40,Math.floor(h*0.88));
+  for(let it=0;it<4;it++)peel(150,40,Math.floor(h*0.88));
+  const seen=new Uint8Array(N);
+  for(let s=0;s<N;s++){
+    if(m[s]||seen[s]||!lite(s,170,50))continue;
+    const comp=[];
+    let sp2=0,touch=false,sr=0,sg=0,sb=0;
+    seen[s]=1;st[sp2++]=s;
+    while(sp2){
+      const p=st[--sp2],x=p%w,y=(p/w)|0;
+      comp.push(p);
+      const i=p*4;
+      sr+=d[i];sg+=d[i+1];sb+=d[i+2];
+      if(hasM(p))touch=true;
+      if(x>0&&!m[p-1]&&!seen[p-1]&&lite(p-1,170,50)){seen[p-1]=1;st[sp2++]=p-1}
+      if(x<w-1&&!m[p+1]&&!seen[p+1]&&lite(p+1,170,50)){seen[p+1]=1;st[sp2++]=p+1}
+      if(y>0&&!m[p-w]&&!seen[p-w]&&lite(p-w,170,50)){seen[p-w]=1;st[sp2++]=p-w}
+      if(y<h-1&&!m[p+w]&&!seen[p+w]&&lite(p+w,170,50)){seen[p+w]=1;st[sp2++]=p+w}
+    }
+    const n=comp.length;
+    if(touch||n<80||n>N*0.06)continue;
+    const dr=Math.abs(sr/n-br)+Math.abs(sg/n-bg)+Math.abs(sb/n-bb);
+    if(dr<90)comp.forEach(p=>{m[p]=1});
+  }
   const lab=new Int32Array(N),sizes=[0];
   let cnt=0;
   for(let s=0;s<N;s++){
