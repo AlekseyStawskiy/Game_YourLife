@@ -38,6 +38,14 @@ export function buildShop(body){
     HOMES.filter(h=>!h.isDefault).forEach(h=>{
       const price=priceOf(h.id);
       const c=card();
+      if(h.img){
+        const im=document.createElement('img');
+        im.alt=h.name;
+        im.src=encodeURI(h.img)+'?v='+V;
+        im.style.cssText='display:block;width:100%;height:auto;border-radius:12px;border:1px solid rgba(110,185,255,0.45);background:#0a0f1e';
+        im.onerror=()=>{if(im.parentNode)im.parentNode.removeChild(im)};
+        c.appendChild(im);
+      }
       c.appendChild(el('div','font:700 19px sans-serif',(h.icon||'🏠')+' '+h.name));
       c.appendChild(el('div','font:500 13px sans-serif;color:#9fb0e8;line-height:1.4',tr('d_'+h.id)));
       if(price!==null)c.appendChild(el('div','font:700 18px sans-serif;color:#ffd166','💵 '+fmt(price)));
