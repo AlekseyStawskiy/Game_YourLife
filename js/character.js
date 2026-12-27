@@ -44,6 +44,7 @@ export function loadImg(f){
 function cutout(img){
   const k=Math.min(1,640/img.height);
   const w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
+  const N=w*h;
   const cv=document.createElement('canvas');
   cv.width=w;cv.height=h;
   const g=cv.getContext('2d',{willReadFrequently:true});
@@ -53,10 +54,10 @@ function cutout(img){
   let br=0,bg=0,bb=0;
   pts.forEach(p=>{const i=(p[1]*w+p[0])*4;br+=d[i];bg+=d[i+1];bb+=d[i+2]});
   br/=4;bg/=4;bb/=4;
-  const isBg=p=>{const i=p*4;return Math.abs(d[i]-br)+Math.abs(d[i+1]-bg)+Math.abs(d[i+2]-bb)<60};
-  const m=new Uint8Array(w*h),st=new Int32Array(w*h);
+  const near=(p,t)=>{const i=p*4;return Math.abs(d[i]-br)+Math.abs(d[i+1]-bg)+Math.abs(d[i+2]-bb)<t};
+  const m=new Uint8Array(N),st=new Int32Array(N);
   let sp=0;
-  const push=p=>{if(!m[p]&&isBg(p)){m[p]=1;st[sp++]=p}};
+  const push=p=>{if(!m[p]&&near(p,46)){m[p]=1;st[sp++]=p}};
   for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}
   for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}
   while(sp){
@@ -66,6 +67,55 @@ function cutout(img){
     if(y>0)push(p-w);
     if(y<h-1)push(p+w);
   }
+  const seen=new Uint8Array(N);
+  for(let s=0;s<N;s++){
+    if(m[s]||seen[s]||!near(s,34))continue;
+    const comp=[];
+    let sp2=0,top=h;
+    const push2=p=>{if(!m[p]&&!seen[p]&&near(p,34)){seen[p]=1;st[sp2++]=p}};
+    seen[s]=1;st[sp2++]=s;
+    while(sp2){
+      const p=st[--sp2],x=p%w,y=(p/w)|0;
+      comp.push(p);
+      if(y<top)top=y;
+      if(x>0)push2(p-1);
+      if(x<w-1)push2(p+1);
+      if(y>0)push2(p-w);
+      if(y<h-1)push2(p+w);
+    }
+    if(comp.length>N*0.006&&top>h*0.42)comp.forEach(p=>{m[p]=1});
+  }
+  const lite=(p,mn,sd)=>{const i=p*4,a=d[i],b=d[i+1],c=d[i+2];return Math.min(a,b,c)>mn&&Math.max(a,b,c)-Math.min(a,b,c)<sd};
+  const peel=(mn,sd,ymin)=>{
+    const rm=[];
+    for(let y=ymin;y<h;y++)for(let x=0;x<w;x++){
+      const p=y*w+x;
+      if(m[p]||!lite(p,mn,sd))continue;
+      if((x>0&&m[p-1])||(x<w-1&&m[p+1])||(y>0&&m[p-w])||(y<h-1&&m[p+w]))rm.push(p);
+    }
+    rm.forEach(p=>{m[p]=1});
+  };
+  for(let it=0;it<3;it++)peel(185,45,0);
+  for(let it=0;it<6;it++)peel(150,40,Math.floor(h*0.88));
+  const lab=new Int32Array(N),sizes=[0];
+  let cnt=0;
+  for(let s=0;s<N;s++){
+    if(m[s]||lab[s])continue;
+    cnt++;
+    let n=0,sp3=0;
+    lab[s]=cnt;st[sp3++]=s;
+    while(sp3){
+      const p=st[--sp3],x=p%w,y=(p/w)|0;
+      n++;
+      if(x>0&&!m[p-1]&&!lab[p-1]){lab[p-1]=cnt;st[sp3++]=p-1}
+      if(x<w-1&&!m[p+1]&&!lab[p+1]){lab[p+1]=cnt;st[sp3++]=p+1}
+      if(y>0&&!m[p-w]&&!lab[p-w]){lab[p-w]=cnt;st[sp3++]=p-w}
+      if(y<h-1&&!m[p+w]&&!lab[p+w]){lab[p+w]=cnt;st[sp3++]=p+w}
+    }
+    sizes.push(n);
+  }
+  const mx=Math.max.apply(null,sizes);
+  for(let p=0;p<N;p++)if(!m[p]&&sizes[lab[p]]<mx*0.04)m[p]=1;
   let x0=w,x1=0,y0=h,y1=0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const p=y*w+x,i=p*4;
