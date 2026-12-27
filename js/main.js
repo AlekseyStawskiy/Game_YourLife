@@ -40,7 +40,7 @@ let ang=Math.PI/4,angGoal=ang;
 const target=new THREE.Vector3(0,1.3,0);
 const goalT=new THREE.Vector3(0,1.3,0);
 let zoomGoal=1;
-let hero=null,spr=null,bm=null,path=[],walkT=0,facing=1,inCp=false;
+let hero=null,spr=null,bm=null,path=[],walkT=0,mv=0,phase=0,facing=1,inCp=false;
 const LOCS={};
 let cur=null;
 
@@ -72,6 +72,7 @@ function setLoc(id){
   if(hero){
     hero.position.set(d.spawn[0],0.06,d.spawn[1]);
     path=[];
+    mv=0;
   }
   target.set(0,1.3,0);
   goalT.set(0,1.3,0);
@@ -284,10 +285,16 @@ function loop(){
   if(cur&&cur.tick)cur.tick(now/1000);
   if(hero&&bm){
     bm.rotation.y=Math.atan2(Math.cos(ang),Math.sin(ang));
+    const tv=path.length?1:0;
+    mv+=(tv-mv)*Math.min(1,dt*(tv?8:11));
+    if(mv<0.01&&!tv)mv=0;
     if(path.length){
       const t=path[0];
       const dx=t[0]-hero.position.x,dz=t[1]-hero.position.z;
-      const dist=Math.hypot(dx,dz),step=SPEED*dt;
+      const dist=Math.hypot(dx,dz);
+      let k=Math.max(mv,0.2);
+      if(path.length===1&&dist<0.5)k*=Math.max(0.45,dist/0.5);
+      const step=SPEED*k*dt;
       const sxs=dx*Math.sin(ang)-dz*Math.cos(ang);
       if(Math.abs(sxs)>0.02)setFacing(sxs>0?1:-1);
       if(dist<=step){
@@ -297,13 +304,13 @@ function loop(){
         hero.position.x+=dx/dist*step;
         hero.position.z+=dz/dist*step;
       }
-      walkT+=dt;
-      bm.position.y=Math.abs(Math.sin(walkT*8))*0.08;
-      bm.rotation.z=Math.sin(walkT*8)*0.05;
-    }else{
-      bm.position.y*=0.6;
-      bm.rotation.z*=0.6;
+      phase+=dt*SPEED*k*4.6;
     }
+    const ab=Math.abs(Math.sin(phase));
+    const sq=(1-ab)*mv;
+    bm.position.y=Math.pow(ab,0.85)*0.07*mv;
+    bm.rotation.z=-facing*0.05*mv+Math.sin(phase)*0.035*mv;
+    bm.scale.set(1+0.025*sq,1-0.035*sq+Math.sin(now/1000*2)*0.006*(1-mv),1);
   }
   if(hero&&cur&&cur.checkpoint){
     const d=Math.hypot(hero.position.x-cur.checkpoint.x,hero.position.z-cur.checkpoint.z);
