@@ -3,7 +3,7 @@ const {t}=await import('./i18n.js?v='+V);
 const {sheet,BTN}=await import('./util.js?v='+V);
 const {startShift,finishShift,getWallet}=await import('./economy.js?v='+V);
 
-const N=8,FIRST=2,SPACING=17.6;
+const N=13,FIRST=2,SPACING=10;
 const MID=['patty','cheese','tomato','lettuce','onion','pickle'];
 const ICON={bun_b:'🍞',bun_t:'🍞',patty:'🥩',cheese:'🧀',tomato:'🍅',lettuce:'🥬',onion:'🧅',pickle:'🥒'};
 const SPEC={
@@ -48,7 +48,7 @@ const fmt=s=>{
 export function openShiftMenu(onDone){
   if(active)return;
   const sh=sheet(t('shift_title'));
-  sh.card.appendChild(el('div','color:#cfd8ff;font:500 15px sans-serif;text-align:center;line-height:1.4',t('shift_rules')));
+  sh.card.appendChild(el('div','color:#cfd8ff;font:500 15px sans-serif;text-align:center;line-height:1.4',t('shift_rules').replace('8',String(N))));
   const err=el('div','color:#ff7a7a;font-size:13px;text-align:center;min-height:16px');
   const go=el('button','padding:14px;border:0;border-radius:12px;background:#66b3ff;color:#0a0f1e;font:700 17px sans-serif',t('start_shift'));
   const no=el('button',BTN+';text-align:center',t('cancel'));
