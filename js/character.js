@@ -36,13 +36,13 @@ export function loadImg(f){
     const i=new Image();
     i.onload=()=>res(i);
     i.onerror=()=>res(null);
-    i.src=f;
+    i.src=encodeURI(f);
   });
   return imgCache[f];
 }
 
 function cutout(img){
-  const k=Math.min(1,640/img.height);
+  const k=Math.min(1,900/img.height);
   const w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
   const N=w*h;
   const cv=document.createElement('canvas');
@@ -50,6 +50,23 @@ function cutout(img){
   const g=cv.getContext('2d',{willReadFrequently:true});
   g.drawImage(img,0,0,w,h);
   const im=g.getImageData(0,0,w,h),d=im.data;
+  const ca=[0,w-1,(h-1)*w,(h-1)*w+w-1].map(p=>d[p*4+3]);
+  if(Math.max.apply(null,ca)<20){
+    let a0=w,a1=0,b0=h,b1=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      if(d[(y*w+x)*4+3]>12){
+        if(x<a0)a0=x;
+        if(x>a1)a1=x;
+        if(y<b0)b0=y;
+        if(y>b1)b1=y;
+      }
+    }
+    if(a1<=a0||b1<=b0){a0=0;b0=0;a1=w-1;b1=h-1}
+    const o=document.createElement('canvas');
+    o.width=a1-a0+1;o.height=b1-b0+1;
+    o.getContext('2d').drawImage(cv,a0,b0,o.width,o.height,0,0,o.width,o.height);
+    return o;
+  }
   const pts=[[0,0],[w-1,0],[0,h-1],[w-1,h-1]];
   let br=0,bg=0,bb=0;
   pts.forEach(p=>{const i=(p[1]*w+p[0])*4;br+=d[i];bg+=d[i+1];bb+=d[i+2]});
@@ -92,10 +109,7 @@ function cutout(img){
       if(ok)add.push(p);
     }
     const nf=[];
-    for(let a=0;a<add.length;a++){
-      const p=add[a];
-      m[p]=1;
-    }
+    for(let a=0;a<add.length;a++){m[add[a]]=1}
     for(let a=0;a<add.length;a++){
       const p=add[a],x=p%w,y=(p/w)|0;
       if(x>0&&!m[p-1])nf.push(p-1);
