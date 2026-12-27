@@ -1,4 +1,4 @@
-import {doc,getDoc,getDocs,collection,setDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {doc,getDoc,getDocs,collection,setDoc,deleteDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const V=window.__v||'0';
 const {getDb,getUid}=await import('./auth.js?v='+V);
@@ -103,6 +103,20 @@ async function purchase(id,price,sub,field,key){
 
 export const buyRoom=id=>purchase(id,priceOf(id),'homes','lastBuy','homes');
 export const buyItem=id=>purchase(id,itemPriceOf(id),'items','lastBuyItem','items');
+
+export async function removeItem(id){
+  const uid=getUid();
+  if(!uid)return {ok:false,error:'auth'};
+  try{
+    await deleteDoc(doc(getDb(),'wallets',uid,'items',id));
+    const items=Object.assign({},wallet.items||{});
+    delete items[id];
+    set(Object.assign({},wallet,{items}));
+    return {ok:true};
+  }catch(e){
+    return {ok:false,error:e};
+  }
+}
 
 let localStart=0,curJob='restaurant';
 

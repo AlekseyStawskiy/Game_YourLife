@@ -34,6 +34,11 @@ export function setWallet(w){
   renderStats();
 }
 
+export function setAvatar(url){
+  const a=$('hudav');
+  if(a&&a.tagName==='IMG'&&url)a.src=url;
+}
+
 export function buildHud({p,avatar,onProfile,onMap,onInv}){
   const hud=$('hud');
   hud.innerHTML='';
@@ -44,6 +49,7 @@ export function buildHud({p,avatar,onProfile,onMap,onInv}){
   let av;
   if(avatar){
     av=document.createElement('img');
+    av.id='hudav';
     av.src=avatar;
     av.alt='';
   }else{

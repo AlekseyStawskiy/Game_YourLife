@@ -170,6 +170,7 @@ service cloud.firestore {
           && request.resource.data.owned == true
           && get(itemCatalogPath()).data[id] is number
           && getAfter(walletPath(uid)).data.lastBuyItem == id;
+        allow delete: if signedIn(uid);
       }
     }
 

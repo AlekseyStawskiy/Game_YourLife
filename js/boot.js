@@ -9,12 +9,12 @@ const {claimNick,nickKey}=await import('./nick.js?v='+V);
 const {openProfile}=await import('./profile.js?v='+V);
 const {showLobby,hideLobby}=await import('./lobby.js?v='+V);
 const {ensureWallet,getWallet,onWallet}=await import('./economy.js?v='+V);
-const {buildHud,setWallet}=await import('./hud.js?v='+V);
+const {buildHud,setWallet,setAvatar}=await import('./hud.js?v='+V);
 const {openJobs}=await import('./jobs.js?v='+V);
 const {openShiftMenu}=await import('./shift.js?v='+V);
 const {openGardenMenu}=await import('./garden-shift.js?v='+V);
 const {openDesktop}=await import('./desktop.js?v='+V);
-const {openInventory,applyWorn}=await import('./inventory.js?v='+V);
+const {openInventory,applyWorn,wornLook}=await import('./inventory.js?v='+V);
 
 const P=(a,txt)=>{if(window.__p)window.__p(a,txt)};
 
@@ -112,11 +112,14 @@ export async function boot(scene){
   const hero=await buildCharacter(p.gender,p.head,p.outfit);
   hero.position.copy(SPOT).setY(0.06);
   scene.add(hero);
-  const H=await getHead(p.gender,p.head);
-  const avatar=avatarURL(H);
+  let H=await getHead(p.gender,p.head);
 
   await ensureWallet();
   setWallet(getWallet());
+
+  const wl=await wornLook(p);
+  if(wl)H=wl;
+  const avatar=avatarURL(H);
 
   if(window.game){
     window.game.gender=p.gender;
@@ -137,7 +140,12 @@ export async function boot(scene){
     onEnter:h=>goTo((h&&h.loc)||'home'),
     onWork:()=>openJobs(j=>goTo(j.loc))
   });
-  buildHud({p,avatar,onProfile:()=>openProfile(p,H),onMap:openLobby,onInv:()=>openInventory(p)});
+  const onLook=l=>{
+    if(!l||!l.cut)return;
+    H=l;
+    setAvatar(avatarURL(l));
+  };
+  buildHud({p,avatar,onProfile:()=>openProfile(p,H),onMap:openLobby,onInv:()=>openInventory(p,onLook)});
   openLobby();
   if(held)hideLoader();
 }
