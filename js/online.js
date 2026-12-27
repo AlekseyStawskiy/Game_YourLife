@@ -10,10 +10,9 @@ const SB_KEY='sb_publishable_'+'BPGk7qmourugUzWD8LL7oQ_P7CraCbV';
 const PUBLIC=['restaurant','garden','casino'];
 const PH={ru:'Сообщение в чат',uk:'Повідомлення в чат',en:'Chat message',de:'Chat-Nachricht',es:'Mensaje al chat'};
 
-let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,histDone=false,hp=null,SID='';
+let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,SID='';
 const known=new Set();
 const looks=new Map();
-const log=[];
 const okPt=p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[0])<30&&Math.abs(p[1])<30;
 const okF=f=>typeof f==='string'&&f.length>3&&f.length<200&&!/\.\.|:|^\/|\\/.test(f)&&/\.(jpe?g|png|webp)$/i.test(f);
 
@@ -120,20 +119,12 @@ function rowFor(m){
   return row;
 }
 
-function addMsg(name,g,f,text,key,mine){
+function addMsg(name,g,f,text,mine){
   const u=chatUI();
-  const m={n:name,g:g||'',f:f||'',t:text,u:key,ts:Date.now()};
-  log.push(m);
+  const m={n:name,g:g||'',f:f||'',t:text};
   const near=u.list.scrollHeight-u.list.scrollTop-u.list.clientHeight<60;
   u.list.appendChild(rowFor(m));
   if(near||mine)u.list.scrollTop=u.list.scrollHeight;
-}
-
-function rebuild(){
-  const u=chatUI();
-  u.list.innerHTML='';
-  log.forEach(m=>u.list.appendChild(rowFor(m)));
-  u.list.scrollTop=u.list.scrollHeight;
 }
 
 function sendChat(){
@@ -149,7 +140,7 @@ function sendChat(){
     const r=ch.send({type:'broadcast',event:'chat',payload:{u:SID,n:myName,g:lk.g||'',f:lk.f||'',t:text}});
     if(r&&r.catch)r.catch(()=>{});
   }catch(e){}
-  addMsg(myName,lk.g,lk.f,text,SID,true);
+  addMsg(myName,lk.g,lk.f,text,true);
 }
 
 async function client(){
@@ -169,9 +160,6 @@ async function leave(){
   if(g&&g.remoteClear)g.remoteClear();
   known.clear();
   looks.clear();
-  log.length=0;
-  histDone=false;
-  hp=null;
   if(ui)ui.list.innerHTML='';
   const c=ch;
   ch=null;
@@ -217,31 +205,6 @@ function sync(channel){
   now.forEach(k=>known.add(k));
 }
 
-function takeHist(d){
-  if(!d||d.to!==SID||histDone)return;
-  const i=Number(d.i),c=Number(d.c);
-  if(!Array.isArray(d.m)||!(c>=1&&c<=2000)||!(i>=0&&i<c))return;
-  if(!hp||hp.c!==c)hp={c,parts:{},n:0};
-  if(!hp.parts[i]){
-    hp.parts[i]=d.m;
-    hp.n++;
-  }
-  if(hp.n<c)return;
-  histDone=true;
-  const old=[];
-  for(let k=0;k<c;k++){
-    (hp.parts[k]||[]).forEach(x=>{
-      if(x&&typeof x.t==='string'&&typeof x.u==='string')old.push({n:String(x.n||'?').slice(0,24),g:x.g||'',f:x.f||'',t:x.t.slice(0,120),u:x.u,ts:Number(x.ts)||0});
-    });
-  }
-  hp=null;
-  const cur=log.slice();
-  log.length=0;
-  old.forEach(x=>log.push(x));
-  cur.forEach(x=>log.push(x));
-  rebuild();
-}
-
 async function join(id){
   const t=++tok;
   await leave();
@@ -267,13 +230,6 @@ async function join(id){
     const lk=myLook();
     return lk?lk.g+'|'+lk.f:'';
   };
-  const ask=()=>{
-    if(ch!==channel||histDone)return;
-    try{
-      const r=channel.send({type:'broadcast',event:'need',payload:{u:SID}});
-      if(r&&r.catch)r.catch(()=>{});
-    }catch(e){}
-  };
   channel
     .on('presence',{event:'sync'},()=>sync(channel))
     .on('broadcast',{event:'mv'},m=>{
@@ -287,32 +243,12 @@ async function join(id){
       if(!d||d.u===SID||typeof d.u!=='string'||typeof d.t!=='string')return;
       const tx=d.t.trim().slice(0,120);
       if(!tx)return;
-      addMsg(String(d.n||'?').slice(0,24),d.g,d.f,tx,d.u,false);
+      addMsg(String(d.n||'?').slice(0,24),d.g,d.f,tx,false);
     })
-    .on('broadcast',{event:'need'},m=>{
-      const d=m&&m.payload;
-      if(!d||typeof d.u!=='string'||d.u===SID||!log.length)return;
-      const others=Object.keys(channel.presenceState()).filter(k=>k!==d.u).sort();
-      if(others[0]!==SID)return;
-      const all=log.slice();
-      const cnt=Math.ceil(all.length/40);
-      for(let i=0;i<cnt;i++){
-        setTimeout(()=>{
-          if(ch!==channel)return;
-          try{
-            const r=channel.send({type:'broadcast',event:'hist',payload:{to:d.u,i,c:cnt,m:all.slice(i*40,i*40+40)}});
-            if(r&&r.catch)r.catch(()=>{});
-          }catch(e){}
-        },i*250);
-      }
-    })
-    .on('broadcast',{event:'hist'},m=>{takeHist(m&&m.payload)})
     .subscribe(s=>{
       if(s==='SUBSCRIBED'&&t===tok){
         lastLook=lookKey();
         track();
-        setTimeout(ask,1200);
-        setTimeout(ask,4500);
         clearInterval(hb);
         let n=0;
         hb=setInterval(()=>{
