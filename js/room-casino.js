@@ -3,6 +3,7 @@ import * as THREE from 'three';
 const V=window.__v||'0';
 const {mat,em,bx,cyl,canvasTex}=await import('./blocks.js?v='+V);
 const {makeCheckpoint}=await import('./checkpoint.js?v='+V);
+const {getUI}=await import('./i18n.js?v='+V);
 
 const GOLD=mat(0xd9a93a,{roughness:0.35,metalness:0.7});
 const DARK=mat(0x15112a,{roughness:0.9});
@@ -245,7 +246,7 @@ export function buildCasino(){
   fence(root,-1.2,1.2,-2.2,0.2);
   obst.push([-1.2,1.2,-2.2,0.2]);
 
-  [[-2.4,-6.4],[2.4,-6.4],[-1.8,2.6],[1.8,2.6],[-2.0,5.6],[2.0,5.6]].forEach(p=>{
+  [[-2.4,-6.4],[2.4,-6.4],[-1.8,1.2],[1.8,1.2],[-2.0,5.6],[2.0,5.6]].forEach(p=>{
     palm(root,p[0],p[1],1.0);
     obst.push([p[0]-0.3,p[0]+0.3,p[1]-0.3,p[1]+0.3]);
   });
@@ -283,14 +284,15 @@ export function buildCasino(){
   pl(0xffc060,22,10,0,3,-6);
   pl(0xffd9a0,12,9,0,3.5,6.5);
 
+  const ru=getUI()==='ru';
   const cps=[
-    {id:'slots',x:-5.6,z:-6.0,e:'🎰'},
-    {id:'blackjack',x:-2.0,z:-1.0,e:'🃏'},
-    {id:'roulette',x:2.6,z:-0.4,e:'🔴'},
-    {id:'dice',x:0,z:3.4,e:'🎲'},
-    {id:'wheel',x:0,z:-4.8,e:'🎡'}
+    {id:'wheel',x:0,z:-5.0,e:'🎡',l:ru?'Колесо фортуны':'Wheel of Fortune'},
+    {id:'blackjack',x:-2.2,z:-1.0,e:'🃏',l:ru?'Блэкджек':'Blackjack'},
+    {id:'roulette',x:2.2,z:-1.0,e:'🔴',l:ru?'Рулетка':'Roulette'},
+    {id:'slots',x:-2.2,z:3.0,e:'🎰',l:ru?'Слоты':'Slots'},
+    {id:'dice',x:2.2,z:3.0,e:'🎲',l:ru?'Кости':'Dice'}
   ];
-  cps.forEach(c=>cpTicks.push(makeCheckpoint(root,{x:c.x,z:c.z},c.e)));
+  cps.forEach(c=>cpTicks.push(makeCheckpoint(root,{x:c.x,z:c.z},c.e,c.l)));
 
   let lastFlick=0;
   const tick=t=>{

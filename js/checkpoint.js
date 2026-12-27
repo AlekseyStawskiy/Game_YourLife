@@ -56,7 +56,38 @@ function iconTex(emoji){
   });
 }
 
-export function makeCheckpoint(root,cp,emoji){
+function labelTex(text){
+  return canvasTex(512,128,(g,w,h)=>{
+    const x=10,y=14,ww=w-20,hh=h-28,r=26;
+    g.shadowColor='rgba(120,255,180,0.9)';
+    g.shadowBlur=14;
+    g.fillStyle='rgba(20,8,40,0.9)';
+    g.strokeStyle='#8affc0';
+    g.lineWidth=6;
+    g.beginPath();
+    g.moveTo(x+r,y);
+    g.arcTo(x+ww,y,x+ww,y+hh,r);
+    g.arcTo(x+ww,y+hh,x,y+hh,r);
+    g.arcTo(x,y+hh,x,y,r);
+    g.arcTo(x,y,x+ww,y,r);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.shadowBlur=0;
+    let fs=60;
+    g.font='800 '+fs+'px sans-serif';
+    while(g.measureText(text).width>w-70&&fs>22){
+      fs-=2;
+      g.font='800 '+fs+'px sans-serif';
+    }
+    g.fillStyle='#ffffff';
+    g.textAlign='center';
+    g.textBaseline='middle';
+    g.fillText(text,w/2,h/2+2);
+  });
+}
+
+export function makeCheckpoint(root,cp,emoji,label){
   const add=(m)=>{root.add(m);return m};
   const flat=(geo,matl,y)=>{
     const m=new THREE.Mesh(geo,matl);
@@ -74,6 +105,14 @@ export function makeCheckpoint(root,cp,emoji){
   icon.scale.setScalar(0.7);
   icon.position.set(cp.x,1.9,cp.z);
   add(icon);
+  let tag=null;
+  if(label){
+    tag=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex(label),transparent:true,depthTest:false}));
+    tag.scale.set(2.1,0.525,1);
+    tag.position.set(cp.x,2.7,cp.z);
+    tag.renderOrder=20;
+    add(tag);
+  }
   return t=>{
     const k=0.5+0.5*Math.sin(t*3);
     glow.material.opacity=0.6+0.4*k;
@@ -82,5 +121,6 @@ export function makeCheckpoint(root,cp,emoji){
     dash.rotation.z=-t*0.8;
     beam.material.opacity=0.75+0.25*k;
     icon.position.y=1.9+0.08*Math.sin(t*2.2);
+    if(tag)tag.position.y=2.7+0.08*Math.sin(t*2.2);
   };
 }
