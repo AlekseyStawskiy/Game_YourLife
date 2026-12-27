@@ -20,7 +20,7 @@ const ERR={
   'auth/invalid-email':'Неверный адрес почты',
   'auth/missing-password':'Введите пароль',
   'auth/weak-password':'Пароль минимум 6 символов',
-  'auth/email-already-in-use':'Эта почта уже зарегистрирована',
+  'auth/email-already-in-use':'Эта почта уже зарегистрирована. Нажмите «Войти»',
   'auth/invalid-credential':'Неверная почта или пароль',
   'auth/user-not-found':'Неверная почта или пароль',
   'auth/wrong-password':'Неверная почта или пароль',
@@ -42,7 +42,7 @@ function showAuth(){
     const em=$('email'),pw=$('pass'),er=$('aerr');
     const run=async fn=>{
       er.textContent='';
-      const e=em.value.trim(),p=pw.value;
+      const e=em.value.trim().toLowerCase(),p=pw.value;
       if(!e||!p){er.textContent='Введите почту и пароль';return}
       try{
         const c=await fn(auth,e,p);
@@ -155,6 +155,11 @@ async function createHero(scene,prev){
   return {name,gender,head,outfit,v:3,created:(prev&&prev.created)||Date.now()};
 }
 
+async function loadProfile(user){
+  const s=await getDoc(doc(db,'users',user.uid));
+  return s.exists()?s.data():null;
+}
+
 export async function boot(scene){
   const t0=Date.now();
   let user=null,p=null,fail=null;
@@ -162,21 +167,27 @@ export async function boot(scene){
   try{
     user=await waitUser();
     P(85,'Загрузка героя…');
-    if(user){
-      const s=await getDoc(doc(db,'users',user.uid));
-      if(s.exists())p=s.data();
-    }
+    if(user)p=await loadProfile(user);
   }catch(e){fail=e}
   P(100,'Готово');
   const wait=Math.max(700,2200-(Date.now()-t0));
   await new Promise(r=>setTimeout(r,wait));
   hideLoader();
   if(fail){throw fail}
-  if(!user)user=await showAuth();
+  if(!user){
+    user=await showAuth();
+    p=await loadProfile(user);
+  }
   const need=!p||p.v!==3;
   if(need){
     p=await createHero(scene,p);
-    await setDoc(doc(db,'users',user.uid),p);
+    p.uid=user.uid;
+    p.email=user.email||'';
+    await setDoc(doc(db,'users',user.uid),p,{merge:true});
+  }else if(p.uid!==user.uid||p.email!==(user.email||'')){
+    p.uid=user.uid;
+    p.email=user.email||'';
+    await setDoc(doc(db,'users',user.uid),{uid:p.uid,email:p.email},{merge:true});
   }
   await loadLists();
   const hero=await buildCharacter(p.gender,p.head,p.outfit);
