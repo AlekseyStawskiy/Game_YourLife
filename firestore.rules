@@ -123,23 +123,6 @@ service cloud.firestore {
         && existsAfter(itemPath(uid, id))
         && !exists(itemPath(uid, id));
     }
-    function dayNow() {
-      return math.floor(request.time.toMillis() / 86400000);
-    }
-    function casinoOldNet() {
-      return resource.data.get('casinoDay', -1) == dayNow() ? resource.data.get('casinoNet', 0) : 0;
-    }
-    function casinoWalletOk(uid) {
-      let d = request.resource.data.usd - resource.data.usd;
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'casinoDay', 'casinoNet'])
-        && request.resource.data.shifts == resource.data.shifts
-        && request.resource.data.casinoDay == dayNow()
-        && request.resource.data.casinoNet == casinoOldNet() + d
-        && request.resource.data.casinoNet <= 5000
-        && d >= -2000
-        && d <= 160000
-        && request.resource.data.usd >= 0;
-    }
 
     match /users/{uid} {
       allow read: if signedIn(uid);
@@ -169,7 +152,7 @@ service cloud.firestore {
         && request.resource.data.shifts == 0
         && request.resource.data.level == 1;
       allow update: if signedIn(uid)
-        && (shiftWalletOk(uid) || buyWalletOk(uid) || buyItemWalletOk(uid) || casinoWalletOk(uid));
+        && (shiftWalletOk(uid) || buyWalletOk(uid) || buyItemWalletOk(uid));
 
       match /homes/{id} {
         allow read: if signedIn(uid);
