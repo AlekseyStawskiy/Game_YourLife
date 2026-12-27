@@ -44,6 +44,68 @@ let hero=null,spr=null,bm=null,shadow=null,path=[],walkT=0,mv=0,phase=0,facing=1
 const LOCS={};
 let cur=null;
 
+const remotes=new Map();
+const remoteColor=id=>{
+  let h=0;
+  for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;
+  return new THREE.Color().setHSL((h%360)/360,0.55,0.55);
+};
+function disposeObj(o){
+  o.traverse(c=>{
+    if(c.geometry)c.geometry.dispose();
+    if(c.material){
+      if(c.material.map)c.material.map.dispose();
+      c.material.dispose();
+    }
+  });
+}
+function remoteSet(id,name,x,z){
+  if(remotes.has(id))return remotes.get(id);
+  if(remotes.size>=60)return null;
+  const g=new THREE.Group();
+  g.userData.remote=true;
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.34,1.3,16),new THREE.MeshBasicMaterial({color:remoteColor(id)}));
+  body.position.y=0.7;
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.27,16,12),new THREE.MeshBasicMaterial({color:0xf0d2b4}));
+  head.position.y=1.6;
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(0.5,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.3,depthWrite:false}));
+  sh.rotation.x=-Math.PI/2;
+  sh.scale.set(0.7,0.5,1);
+  sh.position.y=0.03;
+  g.add(body);
+  g.add(head);
+  g.add(sh);
+  const tg=makeTag(name);
+  tg.position.y=2.25;
+  g.add(tg);
+  g.scale.setScalar(HERO_SCALE);
+  g.position.set(x,0.06,z);
+  scene.add(g);
+  const r={id,g,path:[]};
+  remotes.set(id,r);
+  return r;
+}
+function remoteMove(id,pts){
+  const r=remotes.get(id);
+  if(!r||!pts||!pts.length)return;
+  const s=pts[0];
+  if(Math.hypot(s[0]-r.g.position.x,s[1]-r.g.position.z)>1.5){
+    r.g.position.x=s[0];
+    r.g.position.z=s[1];
+  }
+  r.path=pts.slice(1).map(p=>[p[0],p[1]]);
+}
+function remoteDel(id){
+  const r=remotes.get(id);
+  if(!r)return;
+  scene.remove(r.g);
+  disposeObj(r.g);
+  remotes.delete(id);
+}
+function remoteClear(){
+  Array.from(remotes.keys()).forEach(remoteDel);
+}
+
 function placeCam(){
   cam.position.set(target.x+Math.cos(ang)*14,target.y+8.7,target.z+Math.sin(ang)*14);
   cam.lookAt(target);
@@ -81,6 +143,7 @@ function setLoc(id){
   cam.zoom=z0;
   cam.updateProjectionMatrix();
   placeCam();
+  if(window.game&&window.game.onLocation)window.game.onLocation(id);
 }
 
 buildAll().forEach(addLoc);
@@ -202,6 +265,9 @@ function setSkin(cut){
 function walkTo(x,z){
   if(!hero||!cur)return;
   path=cur.nav.findPath(hero.position.x,hero.position.z,x,z);
+  if(path.length&&window.game&&window.game.onMove){
+    window.game.onMove([[hero.position.x,hero.position.z]].concat(path.map(p=>[p[0],p[1]])));
+  }
 }
 function stepOff(cpId){
   if(!hero||!cur)return false;
@@ -331,8 +397,15 @@ window.game={
   setSkin,
   setLocation:setLoc,
   getLocation:()=>cur?cur.id:null,
+  getPos:()=>hero?[hero.position.x,hero.position.z]:null,
+  remoteSet,
+  remoteMove,
+  remoteDel,
+  remoteClear,
   onCheckpoint:null,
-  onHeroReady:null
+  onHeroReady:null,
+  onLocation:null,
+  onMove:null
 };
 let last=performance.now();
 function loop(){
@@ -385,6 +458,20 @@ function loop(){
       shadow.material.opacity=0.3-0.07*hop*mv;
     }
   }
+  remotes.forEach(r=>{
+    if(!r.path.length)return;
+    const t=r.path[0];
+    const dx=t[0]-r.g.position.x,dz=t[1]-r.g.position.z;
+    const dist=Math.hypot(dx,dz),step=SPEED*dt;
+    if(dist<=step){
+      r.g.position.x=t[0];
+      r.g.position.z=t[1];
+      r.path.shift();
+    }else{
+      r.g.position.x+=dx/dist*step;
+      r.g.position.z+=dz/dist*step;
+    }
+  });
   if(hero&&cur){
     const list=cur.checkpoints||(cur.checkpoint?[cur.checkpoint]:[]);
     let near=null,minD=1e9;
@@ -409,7 +496,8 @@ function loop(){
 }
 loop();
 boot(scene).then(()=>{
-  const g=scene.children.filter(o=>o.type==='Group'&&!o.userData.loc).pop();
+  const g=scene.children.filter(o=>o.type==='Group'&&!o.userData.loc&&!o.userData.remote).pop();
   if(g)setHero(g);
   if(window.game&&window.game.onHeroReady)window.game.onHeroReady();
+  import('./online.js?v='+V).then(m=>m.startOnline()).catch(()=>{});
 });
