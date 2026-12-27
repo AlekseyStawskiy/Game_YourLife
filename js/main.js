@@ -81,7 +81,7 @@ function remoteSet(id,name,x,z){
   g.scale.setScalar(HERO_SCALE);
   g.position.set(x,0.06,z);
   scene.add(g);
-  const r={id,g,path:[],body,head,sh,tag:tg,bm:null,facing:1};
+  const r={id,g,path:[],body,head,sh,tag:tg,bm:null,facing:1,mv:0,phase:0,live:false};
   remotes.set(id,r);
   return r;
 }
@@ -101,6 +101,7 @@ function remoteSkin(id,cut){
   }
   r.bm=m;
   r.facing=1;
+  r.live=false;
   r.g.add(m);
   r.body.visible=false;
   r.head.visible=false;
@@ -482,30 +483,51 @@ function loop(){
     }
   }
   remotes.forEach(r=>{
+    const tv=r.path.length?1:0;
+    r.mv+=(tv-r.mv)*Math.min(1,dt*(tv?4.5:6));
+    if(r.mv<0.01&&!tv)r.mv=0;
     if(r.bm)r.bm.rotation.y=Math.atan2(Math.cos(ang),Math.sin(ang));
-    if(!r.path.length)return;
-    const t=r.path[0];
-    const dx=t[0]-r.g.position.x,dz=t[1]-r.g.position.z;
-    const dist=Math.hypot(dx,dz),step=SPEED*dt;
-    if(r.bm){
-      const sxs=dx*Math.sin(ang)-dz*Math.cos(ang);
-      if(Math.abs(sxs)>0.02){
-        const f=sxs>0?1:-1;
-        if(f!==r.facing){
-          r.facing=f;
-          const tx=r.bm.material.map;
-          tx.repeat.x=f;
-          tx.offset.x=f>0?0:1;
+    if(r.path.length){
+      const t=r.path[0];
+      const dx=t[0]-r.g.position.x,dz=t[1]-r.g.position.z;
+      const dist=Math.hypot(dx,dz);
+      let k=Math.max(r.mv,0.22);
+      if(r.path.length===1&&dist<0.7)k*=Math.max(0.4,dist/0.7);
+      const step=SPEED*k*dt;
+      if(r.bm){
+        const sxs=dx*Math.sin(ang)-dz*Math.cos(ang);
+        if(Math.abs(sxs)>0.02){
+          const f=sxs>0?1:-1;
+          if(f!==r.facing){
+            r.facing=f;
+            const tx=r.bm.material.map;
+            tx.repeat.x=f;
+            tx.offset.x=f>0?0:1;
+          }
         }
       }
+      if(dist<=step){
+        r.g.position.x=t[0];
+        r.g.position.z=t[1];
+        r.path.shift();
+      }else{
+        r.g.position.x+=dx/dist*step;
+        r.g.position.z+=dz/dist*step;
+      }
+      r.phase+=dt*SPEED*k*2.9;
     }
-    if(dist<=step){
-      r.g.position.x=t[0];
-      r.g.position.z=t[1];
-      r.path.shift();
-    }else{
-      r.g.position.x+=dx/dist*step;
-      r.g.position.z+=dz/dist*step;
+    if(r.bm){
+      const sn=Math.sin(r.phase);
+      const hop=sn*sn;
+      r.bm.position.y=hop*0.02*r.mv;
+      const tz=-r.facing*0.025*r.mv+sn*0.014*r.mv;
+      r.bm.rotation.z+=(tz-r.bm.rotation.z)*Math.min(1,dt*10);
+      const sq=(1-hop)*r.mv;
+      r.bm.scale.set(1+0.008*sq,1-0.012*sq+Math.sin(now/1000*1.6)*0.005*(1-r.mv),1);
+      if(r.mv>0||r.live){
+        deform(r.bm.geometry,r.mv,r.phase,r.facing);
+        r.live=r.mv>0;
+      }
     }
   });
   if(hero&&cur){
