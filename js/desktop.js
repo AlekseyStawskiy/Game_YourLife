@@ -4,6 +4,7 @@ const {JOBS}=await import('./jobs.js?v='+V);
 const {getWallet,getJobLevel,jobShifts,payTiers,JOB_MAX,JOB_STEP}=await import('./economy.js?v='+V);
 const {doSignOut}=await import('./auth.js?v='+V);
 const {clockText,weatherIcon}=await import('./gametime.js?v='+V);
+const {buildShop}=await import('./shop.js?v='+V);
 
 const L={
   ru:{work:'Работа',bank:'Банк',settings:'Настройки',shop:'Магазин',mail:'Почта',soon:'Скоро',hint:'Чтобы начать смену, откройте карту 🌍 и выберите работу.',balance:'Баланс',total:'Всего смен',byjob:'По работам',shifts:'Смен: {n}',lvl:'Уровень',pay:'Награда за смену: до {n} $',next:'До следующего уровня: {n}',max:'Максимальный уровень',nick:'Ник',mailf:'Почта',profile:'Открыть профиль',logout:'Выйти из аккаунта',off:'Выключить',back:'Назад'},
@@ -116,6 +117,10 @@ export function openDesktop(ctx){
     });
   }
 
+  function appShop(body){
+    buildShop(body);
+  }
+
   function appSettings(body){
     const c=card();
     c.appendChild(el('div','font:500 13px sans-serif;color:#9fb0e8',tr('nick')));
@@ -135,7 +140,7 @@ export function openDesktop(ctx){
     {id:'work',icon:'💼',c:'#3e8bff',build:appWork},
     {id:'bank',icon:'🏦',c:'#2fb36a',build:appBank},
     {id:'settings',icon:'⚙️',c:'#7a86a8',build:appSettings},
-    {id:'shop',icon:'🛒',c:'#e0883a',soon:true},
+    {id:'shop',icon:'🛒',c:'#e0883a',build:appShop},
     {id:'mail',icon:'📬',c:'#b05ad9',soon:true}
   ];
 

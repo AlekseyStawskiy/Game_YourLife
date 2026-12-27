@@ -40,6 +40,8 @@ function goTo(loc){
 const fieldsOk=p=>!!(p&&p.v===PROFILE_V&&p.gender&&p.birth&&p.country&&p.ui&&LMAP[p.ui]);
 const isReady=p=>fieldsOk(p)&&!!p.nickKey&&p.nickKey===nickKey(p.name||'');
 
+const AWAY={garden:[-0.8,2.0],home:[0.0,0.2],neon_loft:[0.2,0.6]};
+
 export async function boot(scene){
   const t0=Date.now();
   showScene(false);
@@ -116,15 +118,19 @@ export async function boot(scene){
 
   if(window.game){
     window.game.onCheckpoint=loc=>{
-      const away=()=>{if(window.game)window.game.walkTo(loc==='garden'?-0.8:(loc==='home'?0.0:2.2),loc==='garden'?2.0:(loc==='home'?0.2:0.4))};
+      const away=()=>{
+        if(!window.game)return;
+        const a=AWAY[loc]||[2.2,0.4];
+        window.game.walkTo(a[0],a[1]);
+      };
       if(loc==='restaurant')openShiftMenu(away);
       else if(loc==='garden')openGardenMenu(away);
-      else if(loc==='home')openDesktop({name:p.name,email:user.email||'',onProfile:()=>openProfile(p,H),onClose:away});
+      else if(loc==='home'||loc==='neon_loft')openDesktop({name:p.name,email:user.email||'',onProfile:()=>openProfile(p,H),onClose:away});
     };
   }
 
   const openLobby=()=>showLobby(p,{
-    onEnter:()=>goTo('home'),
+    onEnter:h=>goTo((h&&h.loc)||'home'),
     onWork:()=>openJobs(j=>goTo(j.loc))
   });
   buildHud({p,avatar,onProfile:()=>openProfile(p,H),onMap:openLobby});

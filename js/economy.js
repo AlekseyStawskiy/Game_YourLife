@@ -1,4 +1,4 @@
-import {doc,getDoc,setDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {doc,getDoc,setDoc,updateDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const V=window.__v||'0';
 const {getDb,getUid}=await import('./auth.js?v='+V);
@@ -17,7 +17,7 @@ export function payTiers(job,lvl){
   return u.map(x=>x*(4+lvl));
 }
 
-let wallet={usd:0,level:1,shifts:0,jobs:{}};
+let wallet={usd:0,level:1,shifts:0,jobs:{},homes:{}};
 const subs=[];
 export const getWallet=()=>wallet;
 export const onWallet=fn=>{subs.push(fn)};
@@ -38,14 +38,29 @@ export async function ensureWallet(){
     const s=await getDoc(ref);
     if(s.exists()){
       const d=s.data();
-      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{}});
+      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{},homes:d.homes||{}});
     }else{
       await setDoc(ref,{usd:0,shifts:0,level:1});
-      set({usd:0,level:1,shifts:0,jobs:{}});
+      set({usd:0,level:1,shifts:0,jobs:{},homes:{}});
     }
     return true;
   }catch(e){
     return false;
+  }
+}
+
+export async function buyRoom(id,price){
+  const uid=getUid();
+  if(!uid)return {ok:false,error:'auth'};
+  if(wallet.homes&&wallet.homes[id]===true)return {ok:false,error:'owned'};
+  if(wallet.usd<price)return {ok:false,error:'poor'};
+  const next=Object.assign({},wallet,{usd:wallet.usd-price,homes:Object.assign({},wallet.homes||{},{[id]:true})});
+  try{
+    await updateDoc(doc(getDb(),'wallets',uid),{usd:next.usd,['homes.'+id]:true});
+    set(next);
+    return {ok:true,wallet:next};
+  }catch(e){
+    return {ok:false,error:e};
   }
 }
 
@@ -66,7 +81,7 @@ export async function finishShift(){
   let lastErr=null;
   for(;i<3;i++){
     const n=jobShifts(curJob)+1;
-    const next={usd:wallet.usd+tiers[i],level:wallet.level,shifts:wallet.shifts+1,jobs:Object.assign({},wallet.jobs,{[curJob]:n})};
+    const next={usd:wallet.usd+tiers[i],level:wallet.level,shifts:wallet.shifts+1,jobs:Object.assign({},wallet.jobs,{[curJob]:n}),homes:wallet.homes||{}};
     try{
       const b=writeBatch(db);
       b.update(doc(db,'shifts',uid),{active:false,endedAt:serverTimestamp()});

@@ -66,6 +66,9 @@ service cloud.firestore {
     function oldJobs() {
       return resource.data.get('jobs', {});
     }
+    function oldHomes() {
+      return resource.data.get('homes', {});
+    }
     function curJob(uid) {
       return get(shiftPath(uid)).data.job;
     }
@@ -77,6 +80,24 @@ service cloud.firestore {
         && request.resource.data.jobs.diff(oldJobs()).affectedKeys().hasOnly([curJob(uid)])
         && (request.resource.data.usd - resource.data.usd) > 0
         && (request.resource.data.usd - resource.data.usd) <= payFor(curJob(uid), jobLvl(oldN(uid)), shiftMs(uid));
+    }
+    function shiftWalletOk(uid) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'shifts', 'jobs'])
+        && request.resource.data.shifts == resource.data.shifts + 1
+        && get(shiftPath(uid)).data.active == true
+        && getAfter(shiftPath(uid)).data.active == false
+        && getAfter(shiftPath(uid)).data.endedAt == request.time
+        && walletPayOk(uid);
+    }
+    function buyRoom(id, price) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'homes'])
+        && request.resource.data.shifts == resource.data.shifts
+        && request.resource.data.homes.diff(oldHomes()).addedKeys().hasOnly([id])
+        && request.resource.data.homes.diff(oldHomes()).addedKeys().size() == 1
+        && request.resource.data.homes.diff(oldHomes()).affectedKeys().hasOnly([id])
+        && request.resource.data.homes[id] == true
+        && request.resource.data.usd == resource.data.usd - price
+        && request.resource.data.usd >= 0;
     }
 
     match /users/{uid} {
@@ -107,12 +128,7 @@ service cloud.firestore {
         && request.resource.data.shifts == 0
         && request.resource.data.level == 1;
       allow update: if signedIn(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'shifts', 'jobs'])
-        && request.resource.data.shifts == resource.data.shifts + 1
-        && get(shiftPath(uid)).data.active == true
-        && getAfter(shiftPath(uid)).data.active == false
-        && getAfter(shiftPath(uid)).data.endedAt == request.time
-        && walletPayOk(uid);
+        && (shiftWalletOk(uid) || buyRoom('neon_loft', 2500));
     }
 
     match /shifts/{uid} {
