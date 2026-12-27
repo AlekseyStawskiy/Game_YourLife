@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const V=window.__v||'0';
-const {t}=await import('./i18n.js?v='+V);
+const {t,getUI}=await import('./i18n.js?v='+V);
 const {sheet,BTN}=await import('./util.js?v='+V);
 const {homesOf}=await import('./locations.js?v='+V);
 
@@ -11,6 +11,15 @@ const PLACES=[
   {id:'work',icon:'💼',lat:40,lon:52},
   {id:'fun',icon:'🎰',lat:43.7,lon:7.4}
 ];
+const LBL={
+  work:{ru:'Работа',en:'Work',uk:'Робота',de:'Arbeit',es:'Trabajo'},
+  fun:{ru:'Казино',en:'Casino',uk:'Казино',de:'Casino',es:'Casino'}
+};
+const labelOf=id=>{
+  if(id==='home')return String(t('my_homes')||'');
+  const d=LBL[id]||{};
+  return d[getUI()]||d.en||'';
+};
 const D=Math.PI/180;
 const S0=0.52;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -54,6 +63,29 @@ function markerTex(icon){
   g.shadowBlur=0;
   g.font='80px sans-serif';g.textAlign='center';g.textBaseline='middle';
   g.fillText(icon,128,134);
+  const tx=new THREE.CanvasTexture(c);
+  tx.colorSpace=THREE.SRGBColorSpace;
+  return tx;
+}
+
+function labelTex(text){
+  const c=document.createElement('canvas');
+  c.width=512;c.height=128;
+  const g=c.getContext('2d');
+  g.font='700 54px sans-serif';
+  g.textAlign='center';
+  g.textBaseline='middle';
+  const w=Math.min(496,g.measureText(text).width+48);
+  const x=256-w/2;
+  g.fillStyle='rgba(8,14,44,0.88)';
+  g.strokeStyle='rgba(143,227,255,0.95)';
+  g.lineWidth=4;
+  g.beginPath();
+  if(g.roundRect)g.roundRect(x,22,w,84,42);
+  else g.rect(x,22,w,84);
+  g.fill();g.stroke();
+  g.fillStyle='#ffffff';
+  g.fillText(text,256,66,w-30);
   const tx=new THREE.CanvasTexture(c);
   tx.colorSpace=THREE.SRGBColorSpace;
   return tx;
@@ -197,9 +229,16 @@ export function showLobby(p,cb){
     ring.position.copy(pos);
     ring.scale.setScalar(S0);
     ring.renderOrder=10;
+    const lm=new THREE.SpriteMaterial({map:labelTex(labelOf(pl.id)),transparent:true,depthTest:false,depthWrite:false});
+    const lb=new THREE.Sprite(lm);
+    lb.position.copy(pos);
+    lb.scale.set(S0*2,S0*0.5,1);
+    lb.center.set(0.5,1+0.17/(S0*0.5));
+    lb.renderOrder=12;
     globe.add(m);
     globe.add(ring);
-    markers.push({pl,m,ring,vis:1});
+    globe.add(lb);
+    markers.push({pl,m,ring,lb,vis:1});
   });
   const base=-Math.PI/2-PLACES[0].lon*D;
 
@@ -270,6 +309,7 @@ export function showLobby(p,cb){
       mk.ring.scale.setScalar(S0*(1+ph*0.5));
       mk.m.material.opacity=mk.vis;
       mk.ring.material.opacity=(1-ph)*0.8*mk.vis;
+      mk.lb.material.opacity=mk.vis;
     });
     hint.style.opacity=String(0.65+0.35*Math.sin(tm*3));
     renderer.render(scene,camera);
