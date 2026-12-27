@@ -19,9 +19,12 @@ function hideLoader(){
   setTimeout(()=>{l.style.display='none'},500);
 }
 
-function enterHome(h){
+function goTo(loc){
   hideLobby();
-  if(window.game)window.game.focus(null);
+  if(window.game){
+    window.game.setLocation(loc);
+    window.game.focus(null);
+  }
 }
 
 export async function boot(scene){
@@ -72,7 +75,10 @@ export async function boot(scene){
   await ensureWallet();
   setWallet(getWallet());
 
-  const openLobby=()=>showLobby(p,{onEnter:enterHome,onWork:openJobs});
+  const openLobby=()=>showLobby(p,{
+    onEnter:()=>goTo('home'),
+    onWork:()=>openJobs(j=>goTo(j.loc))
+  });
   buildHud({p,avatar,onProfile:()=>openProfile(p,H),onMap:openLobby});
   openLobby();
 }

@@ -4,17 +4,10 @@ const {sheet,BTN}=await import('./util.js?v='+V);
 const {getWallet}=await import('./economy.js?v='+V);
 
 export const JOBS=[
-  {id:'restaurant',icon:'🍔',minLevel:1,nameKey:'job_restaurant'}
+  {id:'restaurant',loc:'restaurant',icon:'🍽️',minLevel:1,nameKey:'job_waiter'}
 ];
 
-function txt(s,css){
-  const d=document.createElement('div');
-  d.textContent=s;
-  d.style.cssText=css;
-  return d;
-}
-
-export function openJobs(){
+export function openJobs(onStart){
   const w=getWallet();
   const sh=sheet(t('jobs'));
   JOBS.forEach(j=>{
@@ -27,7 +20,7 @@ export function openJobs(){
     const col=document.createElement('span');
     col.style.cssText='display:flex;flex-direction:column;gap:3px';
     const nm=document.createElement('span');
-    nm.textContent=t(j.nameKey);
+    nm.textContent=t(j.nameKey)+' · '+t('level')+' '+j.minLevel;
     nm.style.cssText='font:700 17px sans-serif;color:#fff';
     const sub=document.createElement('span');
     sub.textContent=ok?t('job_info'):t('need_level')+' '+j.minLevel;
@@ -39,9 +32,7 @@ export function openJobs(){
     b.onclick=()=>{
       if(!ok)return;
       sh.close();
-      const s2=sheet(t(j.nameKey));
-      s2.card.appendChild(txt(t('job_info'),'color:#cfd8ff;font:500 15px sans-serif;text-align:center'));
-      s2.card.appendChild(txt(t('soon'),'color:#ffd166;font:700 16px sans-serif;text-align:center'));
+      onStart(j);
     };
     sh.card.appendChild(b);
   });
