@@ -8,7 +8,8 @@ const {homesOf}=await import('./locations.js?v='+V);
 const EARTH='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/earth_atmos_2048.jpg';
 const PLACES=[
   {id:'home',icon:'🏠',lat:53.9,lon:27.6},
-  {id:'work',icon:'💼',lat:40,lon:52}
+  {id:'work',icon:'💼',lat:40,lon:52},
+  {id:'fun',icon:'🎰',lat:43.7,lon:7.4}
 ];
 const D=Math.PI/180;
 const S0=0.52;
@@ -229,6 +230,7 @@ export function showLobby(p,cb){
     if(!best)return;
     if(best.pl.id==='home')setTimeout(()=>openHomes(p,cb.onEnter),400);
     else if(best.pl.id==='work'&&cb.onWork)setTimeout(()=>cb.onWork(),400);
+    else if(best.pl.id==='fun'&&cb.onFun)setTimeout(()=>cb.onFun(),400);
   };
   el.addEventListener('pointerdown',e=>{
     dragging=true;lx=sx=e.clientX;ly=sy=e.clientY;st=performance.now();moved=false;

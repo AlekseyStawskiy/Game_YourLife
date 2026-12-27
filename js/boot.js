@@ -15,6 +15,8 @@ const {openShiftMenu}=await import('./shift.js?v='+V);
 const {openGardenMenu}=await import('./garden-shift.js?v='+V);
 const {openDesktop}=await import('./desktop.js?v='+V);
 const {openInventory,applyWorn,wornLook}=await import('./inventory.js?v='+V);
+const {openFun}=await import('./entertainment.js?v='+V);
+const {openCasino}=await import('./casino-games.js?v='+V);
 
 const P=(a,txt)=>{if(window.__p)window.__p(a,txt)};
 
@@ -41,7 +43,7 @@ function goTo(loc){
 const fieldsOk=p=>!!(p&&p.v===PROFILE_V&&p.gender&&p.birth&&p.country&&p.ui&&LMAP[p.ui]);
 const isReady=p=>fieldsOk(p)&&!!p.nickKey&&p.nickKey===nickKey(p.name||'');
 
-const AWAY={garden:[-0.8,2.0],home:[0.0,0.2],neon_loft:[0.2,0.6],crimson_den:[0.8,0.8]};
+const AWAY={garden:[-0.8,2.0],home:[0.0,0.2],neon_loft:[0.2,0.6],crimson_den:[0.8,0.8],casino:[0,5.4]};
 const HOME_LOCS=['home','neon_loft','crimson_den'];
 
 export async function boot(scene){
@@ -124,7 +126,7 @@ export async function boot(scene){
   if(window.game){
     window.game.gender=p.gender;
     window.game.onHeroReady=()=>applyWorn(p);
-    window.game.onCheckpoint=loc=>{
+    window.game.onCheckpoint=(loc,cpId)=>{
       const away=()=>{
         if(!window.game)return;
         const a=AWAY[loc]||[2.2,0.4];
@@ -132,13 +134,15 @@ export async function boot(scene){
       };
       if(loc==='restaurant')openShiftMenu(away);
       else if(loc==='garden')openGardenMenu(away);
+      else if(loc==='casino')openCasino(cpId,away);
       else if(HOME_LOCS.indexOf(loc)>=0)openDesktop({name:p.name,email:user.email||'',onProfile:()=>openProfile(p,H),onClose:away});
     };
   }
 
   const openLobby=()=>showLobby(p,{
     onEnter:h=>goTo((h&&h.loc)||'home'),
-    onWork:()=>openJobs(j=>goTo(j.loc))
+    onWork:()=>openJobs(j=>goTo(j.loc)),
+    onFun:()=>openFun(f=>goTo(f.loc))
   });
   const onLook=l=>{
     if(!l||!l.cut)return;

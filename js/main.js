@@ -58,7 +58,7 @@ function addLoc(def){
   def.root.visible=false;
   def.root.userData.loc=true;
   scene.add(def.root);
-  def.nav=makeNav(def.obst);
+  def.nav=makeNav(def.obst,def.half);
   LOCS[def.id]=def;
 }
 
@@ -74,10 +74,11 @@ function setLoc(id){
     path=[];
     mv=0;
   }
+  const z0=d.zoom||1;
   target.set(0,1.3,0);
   goalT.set(0,1.3,0);
-  zoomGoal=1;
-  cam.zoom=1;
+  zoomGoal=z0;
+  cam.zoom=z0;
   cam.updateProjectionMatrix();
   placeCam();
 }
@@ -215,12 +216,13 @@ function groundAt(cx,cy){
   return rc.ray.intersectPlane(floor,pt)?pt:null;
 }
 function clampT(){
-  target.x=clamp(target.x,-4,4);
-  target.z=clamp(target.z,-4,4);
+  const L=(cur&&cur.half)||4;
+  target.x=clamp(target.x,-L,L);
+  target.z=clamp(target.z,-L,L);
   goalT.copy(target);
 }
 function zoomAt(z,cx,cy){
-  z=clamp(z,ZMIN,ZMAX);
+  z=clamp(z,(cur&&cur.zmin)||ZMIN,ZMAX);
   const P=groundAt(cx,cy);
   cam.zoom=z;zoomGoal=z;
   cam.updateProjectionMatrix();
@@ -295,7 +297,7 @@ el.addEventListener('wheel',e=>{
 
 window.game={
   focus(v,z){
-    if(v){goalT.copy(v);zoomGoal=z||3}else{goalT.set(0,1.3,0);zoomGoal=1}
+    if(v){goalT.copy(v);zoomGoal=z||3}else{goalT.set(0,1.3,0);zoomGoal=(cur&&cur.zoom)||1}
   },
   walkTo,
   setSkin,
@@ -355,14 +357,22 @@ function loop(){
       shadow.material.opacity=0.3-0.07*hop*mv;
     }
   }
-  if(hero&&cur&&cur.checkpoint){
-    const d=Math.hypot(hero.position.x-cur.checkpoint.x,hero.position.z-cur.checkpoint.z);
-    if(d<0.5&&path.length===0){
-      if(!inCp){
-        inCp=true;
-        if(window.game&&window.game.onCheckpoint)window.game.onCheckpoint(cur.id);
+  if(hero&&cur){
+    const list=cur.checkpoints||(cur.checkpoint?[cur.checkpoint]:[]);
+    let near=null,minD=1e9;
+    for(let i=0;i<list.length;i++){
+      const c=list[i];
+      const d=Math.hypot(hero.position.x-c.x,hero.position.z-c.z);
+      if(d<minD)minD=d;
+      if(!near&&d<0.5&&path.length===0)near=c;
+    }
+    if(near){
+      const key=near.id||'cp';
+      if(inCp!==key){
+        inCp=key;
+        if(window.game&&window.game.onCheckpoint)window.game.onCheckpoint(cur.id,near.id);
       }
-    }else if(d>0.9){
+    }else if(inCp&&minD>0.9){
       inCp=false;
     }
   }
