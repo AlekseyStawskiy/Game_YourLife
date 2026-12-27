@@ -8,7 +8,6 @@ const {buildAll}=await import('./rooms.js?v='+V);
 const HERO_SCALE=1.3;
 const SPEED=2.4;
 const ZMIN=0.7,ZMAX=3.5;
-const WALK={acc:4.5,dec:6,stride:3.4,bob:0.032,sway:0.016,lean:0.028,squashX:0.012,squashY:0.018,slowZone:0.9,slowMin:0.3,minK:0.14};
 
 try{
   const T=window.Telegram&&window.Telegram.WebApp;
@@ -287,14 +286,14 @@ function loop(){
   if(hero&&bm){
     bm.rotation.y=Math.atan2(Math.cos(ang),Math.sin(ang));
     const tv=path.length?1:0;
-    mv+=(tv-mv)*Math.min(1,dt*(tv?WALK.acc:WALK.dec));
+    mv+=(tv-mv)*Math.min(1,dt*(tv?4.5:6));
     if(mv<0.01&&!tv)mv=0;
     if(path.length){
       const t=path[0];
       const dx=t[0]-hero.position.x,dz=t[1]-hero.position.z;
       const dist=Math.hypot(dx,dz);
-      let k=Math.max(mv,WALK.minK);
-      if(path.length===1&&dist<WALK.slowZone)k*=Math.max(WALK.slowMin,dist/WALK.slowZone);
+      let k=Math.max(mv,0.22);
+      if(path.length===1&&dist<0.7)k*=Math.max(0.4,dist/0.7);
       const step=SPEED*k*dt;
       const sxs=dx*Math.sin(ang)-dz*Math.cos(ang);
       if(Math.abs(sxs)>0.02)setFacing(sxs>0?1:-1);
@@ -305,15 +304,15 @@ function loop(){
         hero.position.x+=dx/dist*step;
         hero.position.z+=dz/dist*step;
       }
-      phase+=dt*SPEED*k*WALK.stride;
+      phase+=dt*SPEED*k*3.4;
     }
     const sn=Math.sin(phase);
-    const ab=Math.abs(sn);
-    const soft=ab*ab*(3-2*ab);
-    const sq=(1-soft)*mv;
-    bm.position.y=soft*WALK.bob*mv;
-    bm.rotation.z=-facing*WALK.lean*mv+sn*WALK.sway*mv;
-    bm.scale.set(1+WALK.squashX*sq,1-WALK.squashY*sq+Math.sin(now/1000*1.6)*0.005*(1-mv),1);
+    const hop=sn*sn;
+    bm.position.y=hop*0.032*mv;
+    const tz=-facing*0.028*mv+sn*0.016*mv;
+    bm.rotation.z+=(tz-bm.rotation.z)*Math.min(1,dt*10);
+    const sq=(1-hop)*mv;
+    bm.scale.set(1+0.01*sq,1-0.016*sq+Math.sin(now/1000*1.6)*0.005*(1-mv),1);
   }
   if(hero&&cur&&cur.checkpoint){
     const d=Math.hypot(hero.position.x-cur.checkpoint.x,hero.position.z-cur.checkpoint.z);
