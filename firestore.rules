@@ -24,10 +24,13 @@ service cloud.firestore {
       return n >= 40 ? 5 : (n >= 30 ? 4 : (n >= 20 ? 3 : (n >= 10 ? 2 : 1)));
     }
     function minLevel(job) {
-      return job == 'restaurant' ? 1 : 99;
+      return job == 'restaurant' ? 1 : (job == 'garden' ? 2 : 99);
     }
-    function payFor(ms) {
-      return ms < 120000 ? 0 : (ms <= 180000 ? 100 : (ms <= 300000 ? 70 : 40));
+    function payFor(job, ms) {
+      return ms < 120000 ? 0
+        : (job == 'garden'
+          ? (ms <= 180000 ? 150 : (ms <= 300000 ? 105 : 60))
+          : (ms <= 180000 ? 100 : (ms <= 300000 ? 70 : 40)));
     }
     function shiftMs(uid) {
       return getAfter(shiftPath(uid)).data.endedAt.toMillis() - get(shiftPath(uid)).data.startedAt.toMillis();
@@ -90,8 +93,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'shifts', 'level'])
         && request.resource.data.shifts == resource.data.shifts + 1
         && request.resource.data.level == levelFor(request.resource.data.shifts)
-        && ((request.resource.data.usd - resource.data.usd) in [40, 70, 100])
-        && (request.resource.data.usd - resource.data.usd) <= payFor(shiftMs(uid))
+        && ((request.resource.data.usd - resource.data.usd) in [40, 60, 70, 100, 105, 150])
+        && (request.resource.data.usd - resource.data.usd) <= payFor(get(shiftPath(uid)).data.job, shiftMs(uid))
         && get(shiftPath(uid)).data.active == true
         && getAfter(shiftPath(uid)).data.active == false
         && getAfter(shiftPath(uid)).data.endedAt == request.time;

@@ -12,6 +12,7 @@ const {ensureWallet,getWallet,onWallet}=await import('./economy.js?v='+V);
 const {buildHud,setWallet}=await import('./hud.js?v='+V);
 const {openJobs}=await import('./jobs.js?v='+V);
 const {openShiftMenu}=await import('./shift.js?v='+V);
+const {openGardenMenu}=await import('./garden-shift.js?v='+V);
 
 const P=(a,txt)=>{if(window.__p)window.__p(a,txt)};
 
@@ -114,8 +115,9 @@ export async function boot(scene){
 
   if(window.game){
     window.game.onCheckpoint=loc=>{
-      if(loc!=='restaurant')return;
-      openShiftMenu(()=>{if(window.game)window.game.walkTo(2.2,0.4)});
+      const away=()=>{if(window.game)window.game.walkTo(loc==='garden'?-0.8:2.2,loc==='garden'?2.0:0.4)};
+      if(loc==='restaurant')openShiftMenu(away);
+      else if(loc==='garden')openGardenMenu(away);
     };
   }
 

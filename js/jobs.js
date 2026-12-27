@@ -4,7 +4,8 @@ const {sheet,BTN}=await import('./util.js?v='+V);
 const {getWallet}=await import('./economy.js?v='+V);
 
 export const JOBS=[
-  {id:'restaurant',loc:'restaurant',icon:'🍽️',minLevel:1,nameKey:'job_waiter'}
+  {id:'restaurant',loc:'restaurant',icon:'🍽️',minLevel:1,nameKey:'job_waiter',infoKey:'job_info'},
+  {id:'garden',loc:'garden',icon:'🌿',minLevel:2,nameKey:'job_gardener',infoKey:'job_info_garden'}
 ];
 
 export function openJobs(onStart){
@@ -23,7 +24,7 @@ export function openJobs(onStart){
     nm.textContent=t(j.nameKey)+' · '+t('level')+' '+j.minLevel;
     nm.style.cssText='font:700 17px sans-serif;color:#fff';
     const sub=document.createElement('span');
-    sub.textContent=ok?t('job_info'):t('need_level')+' '+j.minLevel;
+    sub.textContent=ok?t(j.infoKey):t('need_level')+' '+j.minLevel;
     sub.style.cssText='font:400 13px sans-serif;color:#8c97c9';
     col.appendChild(nm);
     col.appendChild(sub);

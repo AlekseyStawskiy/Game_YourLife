@@ -7,6 +7,8 @@ export const LEVEL_STEP=10;
 export const MAX_LEVEL=5;
 export const levelFor=n=>Math.min(MAX_LEVEL,1+Math.floor(n/LEVEL_STEP));
 
+const PAY={restaurant:[100,70,40],garden:[150,105,60]};
+
 let wallet={usd:0,level:1,shifts:0};
 const subs=[];
 export const getWallet=()=>wallet;
@@ -32,17 +34,18 @@ export async function ensureWallet(){
   }
 }
 
-let localStart=0;
+let localStart=0,curJob='restaurant';
 
 export async function startShift(job){
   await setDoc(doc(getDb(),'shifts',getUid()),{job,active:true,startedAt:serverTimestamp()});
   localStart=Date.now();
+  curJob=job;
 }
 
 export async function finishShift(){
   const db=getDb(),uid=getUid();
   const el=Date.now()-localStart;
-  const tiers=[100,70,40];
+  const tiers=PAY[curJob]||PAY.restaurant;
   let i=el<175000?0:(el<295000?1:2);
   let lastErr=null;
   for(;i<3;i++){

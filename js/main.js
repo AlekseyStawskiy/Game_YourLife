@@ -3,8 +3,7 @@ import * as THREE from 'three';
 const V=window.__v||'0';
 const {boot}=await import('./profile.js?v='+V);
 const {makeNav}=await import('./nav.js?v='+V);
-const {buildHome}=await import('./room-home.js?v='+V);
-const {buildRestaurant}=await import('./room-restaurant.js?v='+V);
+const {buildAll}=await import('./rooms.js?v='+V);
 
 const HERO_SCALE=1.3;
 const SPEED=2.4;
@@ -82,8 +81,7 @@ function setLoc(id){
   placeCam();
 }
 
-addLoc(buildHome());
-addLoc(buildRestaurant());
+buildAll().forEach(addLoc);
 setLoc('home');
 
 function makeTag(name){
