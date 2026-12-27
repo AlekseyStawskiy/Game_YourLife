@@ -138,7 +138,7 @@ async function createHero(scene,prev){
       if(window.game)window.game.focus(FOCUS,4.2);
       const nh=HEADS[gender].length;
       const lastStep=OUTFITS[gender].length===0;
-      const r=await pick(nh?'Выбери голову':'Твой персонаж',nh,(i,d)=>{
+      const r=await pick(nh?'Выбери персонажа':'Твой персонаж',nh,(i,d)=>{
         getHead(gender,i).then(H=>{
           if(H.cv){const c=document.createElement('canvas');c.width=H.cv.width;c.height=H.cv.height;c.getContext('2d').drawImage(H.cv,0,0);d.appendChild(c)}
         });
@@ -152,7 +152,7 @@ async function createHero(scene,prev){
   token++;
   if(cur)scene.remove(cur);
   if(window.game)window.game.focus(null);
-  return {name,gender,head,outfit,v:2,created:(prev&&prev.created)||Date.now()};
+  return {name,gender,head,outfit,v:3,created:(prev&&prev.created)||Date.now()};
 }
 
 export async function boot(scene){
@@ -173,7 +173,7 @@ export async function boot(scene){
   hideLoader();
   if(fail){throw fail}
   if(!user)user=await showAuth();
-  const need=!p||p.v!==2;
+  const need=!p||p.v!==3;
   if(need){
     p=await createHero(scene,p);
     await setDoc(doc(db,'users',user.uid),p);
