@@ -42,7 +42,7 @@ export async function loadCatalog(){
     catalog={};
   }
   try{
-    const s2=await getDoc(doc(db,'catalog','items'));
+    const s2=await getDoc(doc(db,'fashion','clothes'));
     itemCat=s2.exists()?s2.data():{};
   }catch(e){
     itemCat={};
