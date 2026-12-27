@@ -87,7 +87,7 @@ function openHomes(p,onEnter){
     const b=document.createElement('button');
     b.style.cssText=BTN+';display:flex;align-items:center;gap:14px';
     const ico=document.createElement('span');
-    ico.textContent='🏠';
+    ico.textContent=h.icon||'🏠';
     ico.style.cssText='font-size:32px;line-height:1';
     const col=document.createElement('span');
     col.style.cssText='display:flex;flex-direction:column;gap:3px';
@@ -208,8 +208,8 @@ export function showLobby(p,cb){
       if(d<bd){bd=d;best=mk}
     }
     if(!best)return;
-    if(best.pl.id==='home')openHomes(p,cb.onEnter);
-    else if(best.pl.id==='work'&&cb.onWork)cb.onWork();
+    if(best.pl.id==='home')setTimeout(()=>openHomes(p,cb.onEnter),400);
+    else if(best.pl.id==='work'&&cb.onWork)setTimeout(()=>cb.onWork(),400);
   };
   el.addEventListener('pointerdown',e=>{
     dragging=true;lx=sx=e.clientX;ly=sy=e.clientY;st=performance.now();moved=false;
