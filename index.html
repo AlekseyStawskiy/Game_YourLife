@@ -7,19 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <title>Your Life</title>
 <script>
-window.__v='71';
-(function(){
-  try{
-    fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-      if(j&&j.v&&j.v!==window.__v&&!sessionStorage.getItem('upd'+j.v)){
-        sessionStorage.setItem('upd'+j.v,'1');
-        var u=new URL(location.href);
-        u.searchParams.set('x',j.v);
-        location.replace(u.toString());
-      }
-    }).catch(function(){});
-  }catch(e){}
-})();
+window.__v='77';
 function showErr(t){
   var d=document.createElement('div');
   d.style.cssText='position:fixed;left:0;top:0;right:0;z-index:99999;background:#900;color:#fff;padding:10px;font:14px monospace;word-break:break-all';
@@ -97,6 +85,8 @@ window.addEventListener('unhandledrejection',function(e){showErr('ERROR: '+((e.r
 <div id="pbtn"><button id="pback">Назад</button><button id="pnext">Далее</button></div>
 </div>
 <div id="hud"></div>
-<script type="module">import('./js/main.js?v='+window.__v);</script>
+<script type="module">
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v)window.__v=String(j.v)}).catch(function(){}).then(function(){return import('./js/main.js?v='+window.__v)});
+</script>
 </body>
 </html>
