@@ -51,10 +51,22 @@ function nickColor(s){
   return 'hsl('+(h%360)+',75%,72%)';
 }
 
+function setCol(v){
+  if(!ui)return;
+  ui.col=!!v;
+  try{localStorage.setItem('yl_chat_col',v?'1':'0')}catch(e){}
+  ui.list.classList.toggle('col',ui.col);
+  ui.inp.style.display=ui.col?'none':'';
+  ui.btn.style.display=ui.col?'none':'';
+  ui.tg.textContent=ui.col?'+':'\u2212';
+  ui.row.style.justifyContent=ui.col?'flex-end':'flex-start';
+  if(!ui.col)ui.list.scrollTop=ui.list.scrollHeight;
+}
+
 function chatUI(){
   if(ui)return ui;
   const st=document.createElement('style');
-  st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}';
+  st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}#yl-chatlist.col{max-height:none;overflow:hidden}#yl-chatlist.col>div:not(:last-child){display:none}';
   document.head.appendChild(st);
   const wrap=document.createElement('div');
   wrap.style.cssText='position:fixed;left:92px;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:19;display:none;flex-direction:column;gap:6px;font-family:sans-serif;pointer-events:none';
@@ -72,14 +84,21 @@ function chatUI(){
   const btn=document.createElement('button');
   btn.textContent='\u2192';
   btn.style.cssText='width:42px;border-radius:14px;border:0;background:#66b3ff;color:#0a0f1e;font:800 20px sans-serif;padding:0';
+  const tg=document.createElement('button');
+  tg.style.cssText='width:42px;flex:none;border-radius:14px;border:1px solid rgba(110,185,255,0.6);background:rgba(10,16,48,0.8);color:#fff;font:800 22px sans-serif;padding:0';
   row.appendChild(inp);
   row.appendChild(btn);
+  row.appendChild(tg);
   wrap.appendChild(list);
   wrap.appendChild(row);
   document.body.appendChild(wrap);
   btn.onclick=sendChat;
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
-  ui={wrap,list,inp,btn};
+  ui={wrap,list,inp,btn,tg,row,col:false};
+  tg.onclick=()=>setCol(!ui.col);
+  let c=false;
+  try{c=localStorage.getItem('yl_chat_col')==='1'}catch(e){}
+  setCol(c);
   return ui;
 }
 
