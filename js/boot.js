@@ -129,6 +129,7 @@ export async function boot(scene){
     window.game.onCheckpoint=(loc,cpId)=>{
       const away=()=>{
         if(!window.game)return;
+        if(window.game.stepOff&&window.game.stepOff(cpId))return;
         const a=AWAY[loc]||[2.2,0.4];
         window.game.walkTo(a[0],a[1]);
       };

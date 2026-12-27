@@ -203,6 +203,33 @@ function walkTo(x,z){
   if(!hero||!cur)return;
   path=cur.nav.findPath(hero.position.x,hero.position.z,x,z);
 }
+function stepOff(cpId){
+  if(!hero||!cur)return false;
+  const list=cur.checkpoints||(cur.checkpoint?[cur.checkpoint]:[]);
+  if(!list.length)return false;
+  const key=cpId||'cp';
+  let cp=null;
+  for(let i=0;i<list.length;i++){
+    if((list[i].id||'cp')===key){cp=list[i];break}
+  }
+  if(!cp)cp=list[0];
+  const sp=cur.spawn||[0,0];
+  const base=Math.atan2(sp[1]-cp.z,sp[0]-cp.x);
+  const rs=[1.15,1.4,1.7];
+  for(let a=0;a<rs.length;a++){
+    for(let k=0;k<12;k++){
+      const off=(k%2?1:-1)*Math.ceil(k/2)*(Math.PI/6);
+      const x=cp.x+Math.cos(base+off)*rs[a],z=cp.z+Math.sin(base+off)*rs[a];
+      if(cur.nav.blockedXZ(x,z))continue;
+      let ok=true;
+      for(let i=0;i<list.length;i++){
+        if(Math.hypot(x-list[i].x,z-list[i].z)<0.95){ok=false;break}
+      }
+      if(ok){walkTo(x,z);return true}
+    }
+  }
+  return false;
+}
 
 const el=renderer.domElement;
 el.style.touchAction='none';
@@ -300,6 +327,7 @@ window.game={
     if(v){goalT.copy(v);zoomGoal=z||3}else{goalT.set(0,1.3,0);zoomGoal=(cur&&cur.zoom)||1}
   },
   walkTo,
+  stepOff,
   setSkin,
   setLocation:setLoc,
   getLocation:()=>cur?cur.id:null,
