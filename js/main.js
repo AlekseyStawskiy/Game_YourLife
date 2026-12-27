@@ -234,7 +234,7 @@ function findPath(sx,sz,gx,gz){
   return out;
 }
 
-let hero=null,spr=null,path=[],walkT=0,facing=1,ctrl=null;
+let hero=null,spr=null,path=[],walkT=0,facing=1;
 function setHero(g){
   hero=g;
   spr=g.children.find(o=>o.isSprite)||null;
@@ -245,7 +245,6 @@ function setHero(g){
     spr.renderOrder=10;
   }
   g.scale.setScalar(HERO_SCALE);
-  makeControls();
 }
 function setFacing(f){
   if(!spr||!spr.material.map||f===facing)return;
@@ -338,12 +337,8 @@ function up(e){
   }
   if(tap&&tap.id===e.pointerId)tap=null;
   ptrs.delete(e.pointerId);
-  if(ptrs.size===1){
-    const p=[...ptrs.values()][0];
-    tap=null;
-    pd=0;
-  }
-  if(ptrs.size===0)pd=0;
+  if(ptrs.size===1)tap=null;
+  pd=0;
 }
 el.addEventListener('pointerup',up);
 el.addEventListener('pointercancel',up);
@@ -352,29 +347,6 @@ el.addEventListener('wheel',e=>{
   if(!hero)return;
   zoomAt(cam.zoom*(e.deltaY<0?1.12:0.89),e.clientX,e.clientY);
 },{passive:false});
-
-function makeControls(){
-  if(ctrl)return;
-  ctrl=document.createElement('div');
-  ctrl.style.cssText='position:fixed;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:20';
-  const add=(t,fn)=>{
-    const b=document.createElement('button');
-    b.textContent=t;
-    b.style.cssText='width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,26,64,.78);color:#fff;font-size:22px;line-height:1;padding:0;touch-action:manipulation';
-    b.addEventListener('pointerdown',e=>e.stopPropagation());
-    b.addEventListener('click',fn);
-    ctrl.appendChild(b);
-  };
-  add('+',()=>{zoomGoal=clamp(zoomGoal*1.3,ZMIN,ZMAX)});
-  add('\u2212',()=>{zoomGoal=clamp(zoomGoal/1.3,ZMIN,ZMAX)});
-  add('\u27f2',()=>{angGoal+=Math.PI/4});
-  add('\u27f3',()=>{angGoal-=Math.PI/4});
-  add('\u25ce',()=>{
-    if(hero)goalT.set(hero.position.x,1.0,hero.position.z);
-    zoomGoal=1.8;
-  });
-  document.body.appendChild(ctrl);
-}
 
 window.game={
   focus(v,z){
