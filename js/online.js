@@ -9,9 +9,8 @@ const SB_URL='https://hjxmgesnhnrtzxhxyshe.supabase.co';
 const SB_KEY='sb_publishable_'+'BPGk7qmourugUzWD8LL7oQ_P7CraCbV';
 const PUBLIC=['restaurant','garden','casino'];
 const PH={ru:'Сообщение в чат',uk:'Повідомлення в чат',en:'Chat message',de:'Chat-Nachricht',es:'Mensaje al chat'};
-const MAXLOG=200;
 
-let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,histDone=false;
+let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,histDone=false,hp=null,SID='';
 const known=new Set();
 const looks=new Map();
 const log=[];
@@ -95,7 +94,7 @@ function rowFor(m){
   col.style.cssText='min-width:0;display:flex;flex-direction:column;gap:1px';
   const nk=document.createElement('div');
   nk.textContent=m.n;
-  nk.style.cssText='font:700 12px sans-serif;color:'+nickColor(String(m.u||m.n));
+  nk.style.cssText='font:700 12px sans-serif;color:'+nickColor(String(m.n));
   const tx=document.createElement('div');
   tx.textContent=m.t;
   tx.style.cssText='font:500 14px sans-serif;color:#fff;word-break:break-word;text-shadow:0 1px 3px #000';
@@ -125,10 +124,8 @@ function addMsg(name,g,f,text,key,mine){
   const u=chatUI();
   const m={n:name,g:g||'',f:f||'',t:text,u:key,ts:Date.now()};
   log.push(m);
-  if(log.length>MAXLOG)log.shift();
   const near=u.list.scrollHeight-u.list.scrollTop-u.list.clientHeight<60;
   u.list.appendChild(rowFor(m));
-  while(u.list.children.length>MAXLOG)u.list.removeChild(u.list.firstChild);
   if(near||mine)u.list.scrollTop=u.list.scrollHeight;
 }
 
@@ -148,12 +145,11 @@ function sendChat(){
   lastChat=n;
   ui.inp.value='';
   const lk=myLook()||{};
-  const uid=getUid();
   try{
-    const r=ch.send({type:'broadcast',event:'chat',payload:{u:uid,n:myName,g:lk.g||'',f:lk.f||'',t:text}});
+    const r=ch.send({type:'broadcast',event:'chat',payload:{u:SID,n:myName,g:lk.g||'',f:lk.f||'',t:text}});
     if(r&&r.catch)r.catch(()=>{});
   }catch(e){}
-  addMsg(myName,lk.g,lk.f,text,uid,true);
+  addMsg(myName,lk.g,lk.f,text,SID,true);
 }
 
 async function client(){
@@ -175,6 +171,7 @@ async function leave(){
   looks.clear();
   log.length=0;
   histDone=false;
+  hp=null;
   if(ui)ui.list.innerHTML='';
   const c=ch;
   ch=null;
@@ -195,13 +192,13 @@ async function applyLook(id,g,f){
   if(H&&H.cut&&w&&w.remoteSkin&&looks.get(id)===key)w.remoteSkin(id,H.cut);
 }
 
-function sync(channel,uid){
+function sync(channel){
   const g=window.game;
   if(!g||!g.remoteSet)return;
   const st=channel.presenceState();
   const now=new Set();
   Object.keys(st).forEach(k=>{
-    if(k===uid)return;
+    if(k===SID)return;
     const m=(st[k]&&st[k][0])||{};
     const nm=String(m.name||'?').slice(0,24);
     const x=Math.max(-30,Math.min(30,Number(m.x)||0));
@@ -220,18 +217,44 @@ function sync(channel,uid){
   now.forEach(k=>known.add(k));
 }
 
+function takeHist(d){
+  if(!d||d.to!==SID||histDone)return;
+  const i=Number(d.i),c=Number(d.c);
+  if(!Array.isArray(d.m)||!(c>=1&&c<=2000)||!(i>=0&&i<c))return;
+  if(!hp||hp.c!==c)hp={c,parts:{},n:0};
+  if(!hp.parts[i]){
+    hp.parts[i]=d.m;
+    hp.n++;
+  }
+  if(hp.n<c)return;
+  histDone=true;
+  const old=[];
+  for(let k=0;k<c;k++){
+    (hp.parts[k]||[]).forEach(x=>{
+      if(x&&typeof x.t==='string'&&typeof x.u==='string')old.push({n:String(x.n||'?').slice(0,24),g:x.g||'',f:x.f||'',t:x.t.slice(0,120),u:x.u,ts:Number(x.ts)||0});
+    });
+  }
+  hp=null;
+  const cur=log.slice();
+  log.length=0;
+  old.forEach(x=>log.push(x));
+  cur.forEach(x=>log.push(x));
+  rebuild();
+}
+
 async function join(id){
   const t=++tok;
   await leave();
   if(t!==tok||PUBLIC.indexOf(id)<0)return;
   const uid=getUid(),g=window.game;
   if(!uid||!g||!g.remoteSet)return;
+  if(!SID)SID=uid+'_'+Math.random().toString(36).slice(2,6);
   let c;
   try{c=await client()}catch(e){return}
   if(t!==tok)return;
   curLoc=id;
   chatUI();
-  const channel=c.channel('loc:'+id,{config:{presence:{key:uid},broadcast:{self:false}}});
+  const channel=c.channel('loc:'+id,{config:{presence:{key:SID},broadcast:{self:false}}});
   const track=()=>{
     const p=(g.getPos&&g.getPos())||[0,0];
     const lk=myLook()||{};
@@ -244,50 +267,52 @@ async function join(id){
     const lk=myLook();
     return lk?lk.g+'|'+lk.f:'';
   };
+  const ask=()=>{
+    if(ch!==channel||histDone)return;
+    try{
+      const r=channel.send({type:'broadcast',event:'need',payload:{u:SID}});
+      if(r&&r.catch)r.catch(()=>{});
+    }catch(e){}
+  };
   channel
-    .on('presence',{event:'sync'},()=>sync(channel,uid))
-    .on('presence',{event:'join'},p=>{
-      const key=p&&p.key;
-      if(!key||key===uid||!log.length)return;
-      const others=Object.keys(channel.presenceState()).filter(k=>k!==key).sort();
-      if(others[0]!==uid)return;
-      setTimeout(()=>{
-        if(ch!==channel||!log.length)return;
-        try{
-          const r=channel.send({type:'broadcast',event:'hist',payload:{to:key,m:log.slice(-60)}});
-          if(r&&r.catch)r.catch(()=>{});
-        }catch(e){}
-      },900);
-    })
+    .on('presence',{event:'sync'},()=>sync(channel))
     .on('broadcast',{event:'mv'},m=>{
       const d=m&&m.payload;
-      if(!d||d.u===uid||typeof d.u!=='string'||!Array.isArray(d.p))return;
+      if(!d||d.u===SID||typeof d.u!=='string'||!Array.isArray(d.p))return;
       const pts=d.p.slice(0,16).filter(okPt);
       if(pts.length)g.remoteMove(d.u,pts);
     })
     .on('broadcast',{event:'chat'},m=>{
       const d=m&&m.payload;
-      if(!d||d.u===uid||typeof d.u!=='string'||typeof d.t!=='string')return;
+      if(!d||d.u===SID||typeof d.u!=='string'||typeof d.t!=='string')return;
       const tx=d.t.trim().slice(0,120);
       if(!tx)return;
       addMsg(String(d.n||'?').slice(0,24),d.g,d.f,tx,d.u,false);
     })
-    .on('broadcast',{event:'hist'},m=>{
+    .on('broadcast',{event:'need'},m=>{
       const d=m&&m.payload;
-      if(!d||d.to!==uid||!Array.isArray(d.m)||histDone)return;
-      histDone=true;
-      const old=d.m.slice(-60).filter(x=>x&&typeof x.t==='string'&&typeof x.u==='string').map(x=>({n:String(x.n||'?').slice(0,24),g:x.g||'',f:x.f||'',t:x.t.slice(0,120),u:x.u,ts:Number(x.ts)||0}));
-      const cur=log.slice();
-      log.length=0;
-      old.forEach(x=>log.push(x));
-      cur.forEach(x=>log.push(x));
-      while(log.length>MAXLOG)log.shift();
-      rebuild();
+      if(!d||typeof d.u!=='string'||d.u===SID||!log.length)return;
+      const others=Object.keys(channel.presenceState()).filter(k=>k!==d.u).sort();
+      if(others[0]!==SID)return;
+      const all=log.slice();
+      const cnt=Math.ceil(all.length/40);
+      for(let i=0;i<cnt;i++){
+        setTimeout(()=>{
+          if(ch!==channel)return;
+          try{
+            const r=channel.send({type:'broadcast',event:'hist',payload:{to:d.u,i,c:cnt,m:all.slice(i*40,i*40+40)}});
+            if(r&&r.catch)r.catch(()=>{});
+          }catch(e){}
+        },i*250);
+      }
     })
+    .on('broadcast',{event:'hist'},m=>{takeHist(m&&m.payload)})
     .subscribe(s=>{
       if(s==='SUBSCRIBED'&&t===tok){
         lastLook=lookKey();
         track();
+        setTimeout(ask,1200);
+        setTimeout(ask,4500);
         clearInterval(hb);
         let n=0;
         hb=setInterval(()=>{
@@ -320,7 +345,7 @@ export function startOnline(){
       p=p.filter((_,i)=>i%k===0||i===p.length-1);
     }
     try{
-      const r=ch.send({type:'broadcast',event:'mv',payload:{u:getUid(),p:p.map(q=>[Number(q[0].toFixed(2)),Number(q[1].toFixed(2))])}});
+      const r=ch.send({type:'broadcast',event:'mv',payload:{u:SID,p:p.map(q=>[Number(q[0].toFixed(2)),Number(q[1].toFixed(2))])}});
       if(r&&r.catch)r.catch(()=>{});
     }catch(e){}
   };
