@@ -6,7 +6,7 @@ const {makeCheckpoint}=await import('./checkpoint.js?v='+V);
 
 function home(){
   const h=buildHome();
-  const cp={x:-1.7,z:-1.2};
+  const cp={x:-0.75,z:-2.35};
   h.checkpoint=cp;
   h.tick=makeCheckpoint(h.root,cp,'💻');
   return h;

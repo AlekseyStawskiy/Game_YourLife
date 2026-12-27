@@ -21,6 +21,9 @@ const jobName=id=>{
   return d[getUI()]||d.en||id;
 };
 
+const SVG_POWER='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.3 6.6a8.2 8.2 0 1 0 11.4 0"/></svg>';
+const SVG_BACK='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+
 function el(tag,css,txt){
   const e=document.createElement(tag);
   if(css)e.style.cssText=css;
@@ -40,10 +43,11 @@ export function openDesktop(ctx){
   const grid=el('div','display:grid;grid-template-columns:repeat(3,1fr);gap:22px 10px;padding:26px 18px;align-content:start');
   screen.appendChild(grid);
 
-  const bar=el('div','position:absolute;left:0;right:0;bottom:0;height:54px;background:rgba(8,12,32,0.9);border-top:1px solid rgba(110,185,255,0.35);display:flex;align-items:center;justify-content:space-between;padding:0 14px');
+  const bar=el('div','position:absolute;left:0;right:0;bottom:0;height:62px;background:rgba(8,12,32,0.92);border-top:1px solid rgba(110,185,255,0.35);display:flex;align-items:center;justify-content:space-between;padding:0 14px');
   const brand=el('div','font:700 14px sans-serif;color:#9fc8ff','💻 Your OS');
-  const clock=el('div','font:700 15px sans-serif');
-  const off=el('button','width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,120,120,0.6);background:rgba(120,30,30,0.5);color:#fff;font-size:18px;padding:0','⏻');
+  const clock=el('div','font:700 16px sans-serif');
+  const off=el('button','width:46px;height:46px;border-radius:15px;border:1px solid rgba(255,140,140,0.75);background:linear-gradient(145deg,#e0484f,#8a1f2e);box-shadow:0 0 14px rgba(255,80,90,0.55),inset 0 1px 0 rgba(255,255,255,0.35);display:flex;align-items:center;justify-content:center;padding:0');
+  off.innerHTML=SVG_POWER;
   bar.appendChild(brand);bar.appendChild(clock);bar.appendChild(off);
   screen.appendChild(bar);
 
@@ -63,9 +67,10 @@ export function openDesktop(ctx){
   off.onclick=close;
 
   function windowFor(title,build){
-    const w=el('div','position:absolute;left:0;right:0;top:0;bottom:54px;background:#10142e;display:flex;flex-direction:column');
+    const w=el('div','position:absolute;left:0;right:0;top:0;bottom:62px;background:#10142e;display:flex;flex-direction:column');
     const head=el('div','display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(110,185,255,0.3);background:#171c42');
-    const back=el('button','width:38px;height:38px;border-radius:10px;border:1px solid rgba(110,185,255,0.5);background:transparent;color:#fff;font-size:18px;padding:0','←');
+    const back=el('button','width:40px;height:40px;border-radius:12px;border:1px solid rgba(110,185,255,0.55);background:rgba(40,60,140,0.5);display:flex;align-items:center;justify-content:center;padding:0');
+    back.innerHTML=SVG_BACK;
     head.appendChild(back);
     head.appendChild(el('div','font:700 18px sans-serif',title));
     const body=el('div','flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px');
@@ -85,9 +90,9 @@ export function openDesktop(ctx){
       c.appendChild(el('div','font:700 17px sans-serif',j.icon+' '+jobName(j.id)));
       c.appendChild(el('div','font:600 14px sans-serif;color:#cfd8ff',tr('lvl')+' '+lvl+'/'+JOB_MAX+' · '+tr('shifts').replace('{n}',n)));
       const inLvl=lvl>=JOB_MAX?JOB_STEP:n-(lvl-1)*JOB_STEP;
-      const bar=el('div','height:8px;border-radius:4px;background:rgba(255,255,255,0.15);overflow:hidden');
-      bar.appendChild(el('div','height:100%;width:'+Math.min(100,inLvl/JOB_STEP*100)+'%;background:linear-gradient(90deg,#3e8bff,#66e0a0)'));
-      c.appendChild(bar);
+      const bar2=el('div','height:8px;border-radius:4px;background:rgba(255,255,255,0.15);overflow:hidden');
+      bar2.appendChild(el('div','height:100%;width:'+Math.min(100,inLvl/JOB_STEP*100)+'%;background:linear-gradient(90deg,#3e8bff,#66e0a0)'));
+      c.appendChild(bar2);
       c.appendChild(el('div','font:500 13px sans-serif;color:#8c97c9',tr('pay').replace('{n}',payTiers(j.id,lvl)[0])));
       c.appendChild(el('div','font:500 12px sans-serif;color:#7fd39a',lvl>=JOB_MAX?tr('max'):tr('next').replace('{n}',JOB_STEP*lvl-n)));
       body.appendChild(c);
@@ -111,7 +116,7 @@ export function openDesktop(ctx){
     });
   }
 
-  function appSettings(body,closeWin){
+  function appSettings(body){
     const c=card();
     c.appendChild(el('div','font:500 13px sans-serif;color:#9fb0e8',tr('nick')));
     c.appendChild(el('div','font:700 17px sans-serif',ctx.name||''));
@@ -138,7 +143,7 @@ export function openDesktop(ctx){
     const b=el('button','display:flex;flex-direction:column;align-items:center;gap:7px;background:transparent;border:0;color:#fff;padding:0;position:relative');
     const tile=el('div','width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:32px;background:linear-gradient(145deg,'+a.c+',#1b2250);box-shadow:0 4px 10px rgba(0,0,0,0.45);'+(a.soon?'opacity:0.55':''),a.icon);
     b.appendChild(tile);
-    b.appendChild(el('div','font:600 13px sans-serif;text-shadow:0 1px 4px #000',tr(a.id==='work'?'work':a.id)));
+    b.appendChild(el('div','font:600 13px sans-serif;text-shadow:0 1px 4px #000',tr(a.id)));
     if(a.soon)b.appendChild(el('div','position:absolute;top:-4px;right:6px;padding:1px 6px;border-radius:8px;background:#222a5a;border:1px solid rgba(110,185,255,0.5);font:700 10px sans-serif',tr('soon')));
     b.onclick=()=>{
       if(a.soon)return;
