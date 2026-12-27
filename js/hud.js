@@ -5,7 +5,7 @@ const {$}=await import('./util.js?v='+V);
 const CAP='font-size:12px;font-weight:700;letter-spacing:.3px;color:#fff;text-shadow:0 1px 4px #000,0 0 8px rgba(110,185,255,.85)';
 const GRP='display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer';
 
-let W={usd:0,level:1,shifts:0};
+let W={usd:0};
 const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 
 function pill(){
@@ -25,13 +25,8 @@ function renderStats(){
   s.innerHTML='';
   const a=pill();
   a.textContent='💵 '+fmt(W.usd);
-  const b=pill();
-  b.textContent='⭐ '+t('level')+' '+W.level;
   s.appendChild(a);
-  s.appendChild(b);
 }
-
-new MutationObserver(()=>renderStats()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 
 export function setWallet(w){
   W=w;
