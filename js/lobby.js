@@ -11,6 +11,7 @@ const PLACES=[
   {id:'work',icon:'💼',lat:40,lon:52}
 ];
 const D=Math.PI/180;
+const S0=0.52;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ll=(lat,lon,r)=>new THREE.Vector3(r*Math.cos(lat*D)*Math.cos(lon*D),r*Math.sin(lat*D),-r*Math.cos(lat*D)*Math.sin(lon*D));
 
@@ -38,16 +39,19 @@ function markerTex(icon){
   const c=document.createElement('canvas');
   c.width=c.height=256;
   const g=c.getContext('2d');
-  const rg=g.createRadialGradient(128,128,20,128,128,126);
-  rg.addColorStop(0,'rgba(120,220,255,0.95)');
-  rg.addColorStop(0.55,'rgba(60,150,255,0.55)');
-  rg.addColorStop(1,'rgba(60,150,255,0)');
+  const rg=g.createRadialGradient(128,128,60,128,128,126);
+  rg.addColorStop(0,'rgba(90,190,255,0.45)');
+  rg.addColorStop(1,'rgba(90,190,255,0)');
   g.fillStyle=rg;
   g.beginPath();g.arc(128,128,126,0,6.283);g.fill();
-  g.fillStyle='rgba(10,20,60,0.92)';
-  g.beginPath();g.arc(128,128,74,0,6.283);g.fill();
-  g.lineWidth=6;g.strokeStyle='#8fe3ff';g.stroke();
-  g.font='84px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.shadowColor='rgba(120,220,255,0.95)';
+  g.shadowBlur=16;
+  g.fillStyle='rgba(10,20,60,0.94)';
+  g.lineWidth=5;
+  g.strokeStyle='#8fe3ff';
+  g.beginPath();g.arc(128,128,76,0,6.283);g.fill();g.stroke();
+  g.shadowBlur=0;
+  g.font='80px sans-serif';g.textAlign='center';g.textBaseline='middle';
   g.fillText(icon,128,134);
   const tx=new THREE.CanvasTexture(c);
   tx.colorSpace=THREE.SRGBColorSpace;
@@ -58,8 +62,8 @@ function ringTex(){
   const c=document.createElement('canvas');
   c.width=c.height=256;
   const g=c.getContext('2d');
-  g.lineWidth=8;g.strokeStyle='rgba(140,227,255,1)';
-  g.beginPath();g.arc(128,128,110,0,6.283);g.stroke();
+  g.lineWidth=6;g.strokeStyle='rgba(140,227,255,1)';
+  g.beginPath();g.arc(128,128,100,0,6.283);g.stroke();
   const tx=new THREE.CanvasTexture(c);
   tx.colorSpace=THREE.SRGBColorSpace;
   return tx;
@@ -114,15 +118,10 @@ export function showLobby(p,cb){
   el.style.cssText='display:block;width:100%;height:100%';
   root.appendChild(el);
 
-  const title=document.createElement('div');
-  title.id='lobby-title';
-  title.textContent=t('lobby_title');
-  title.style.cssText='position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 34px);text-align:center;color:#fff;font:700 24px sans-serif;text-shadow:0 2px 10px #000,0 0 18px rgba(110,185,255,0.8);pointer-events:none';
   const hint=document.createElement('div');
   hint.id='lobby-hint';
   hint.textContent=t('home_hint');
   hint.style.cssText='position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 48px);text-align:center;color:#cfe8ff;font:600 17px sans-serif;text-shadow:0 2px 8px #000;pointer-events:none';
-  root.appendChild(title);
   root.appendChild(hint);
   document.body.appendChild(root);
 
@@ -168,15 +167,19 @@ export function showLobby(p,cb){
   const markers=[];
   PLACES.forEach(pl=>{
     const pos=ll(pl.lat,pl.lon,1.66);
-    const m=new THREE.Sprite(new THREE.SpriteMaterial({map:markerTex(pl.icon),transparent:true}));
+    const mk=new THREE.SpriteMaterial({map:markerTex(pl.icon),transparent:true,depthTest:false,depthWrite:false});
+    const m=new THREE.Sprite(mk);
     m.position.copy(pos);
-    m.scale.setScalar(0.62);
-    const ring=new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex(),transparent:true}));
+    m.scale.setScalar(S0);
+    m.renderOrder=11;
+    const rm=new THREE.SpriteMaterial({map:ringTex(),transparent:true,depthTest:false,depthWrite:false});
+    const ring=new THREE.Sprite(rm);
     ring.position.copy(pos);
-    ring.scale.setScalar(0.62);
+    ring.scale.setScalar(S0);
+    ring.renderOrder=10;
     globe.add(m);
     globe.add(ring);
-    markers.push({pl,m,ring});
+    markers.push({pl,m,ring,vis:1});
   });
   const base=-Math.PI/2-PLACES[0].lon*D;
 
@@ -192,11 +195,12 @@ export function showLobby(p,cb){
   resize();
 
   let dragging=false,lx=0,ly=0,sx=0,sy=0,st=0,moved=false,uy=0,up=0;
-  const wp=new THREE.Vector3();
+  const wp=new THREE.Vector3(),nv=new THREE.Vector3(),cv=new THREE.Vector3();
   const tap=(cx,cy)=>{
     const r=el.getBoundingClientRect();
     let best=null,bd=64;
     for(const mk of markers){
+      if(mk.vis<0.3)continue;
       mk.m.getWorldPosition(wp);
       wp.project(camera);
       const px=r.left+(wp.x*0.5+0.5)*r.width,py=r.top+(-wp.y*0.5+0.5)*r.height;
@@ -233,11 +237,18 @@ export function showLobby(p,cb){
     globe.rotation.y=base+Math.sin(tm*0.5)*0.22+uy;
     tilt.rotation.x=0.55+up;
     stars.rotation.y=tm*0.01;
+    scene.updateMatrixWorld(true);
     markers.forEach(mk=>{
-      mk.m.scale.setScalar(0.62*(1+0.07*Math.sin(tm*3)));
-      const ph=(tm*0.8)%1;
-      mk.ring.scale.setScalar(0.62*(1+ph*1.1));
-      mk.ring.material.opacity=1-ph;
+      mk.m.getWorldPosition(wp);
+      nv.copy(wp).sub(tilt.position).normalize();
+      cv.copy(camera.position).sub(wp).normalize();
+      const f=nv.dot(cv);
+      mk.vis=clamp((f-0.05)*5,0,1);
+      const ph=(tm*0.7+mk.pl.lon*0.01)%1;
+      mk.m.scale.setScalar(S0*(1+0.05*Math.sin(tm*3)));
+      mk.ring.scale.setScalar(S0*(1+ph*0.5));
+      mk.m.material.opacity=mk.vis;
+      mk.ring.material.opacity=(1-ph)*0.8*mk.vis;
     });
     hint.style.opacity=String(0.65+0.35*Math.sin(tm*3));
     renderer.render(scene,camera);
