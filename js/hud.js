@@ -71,7 +71,7 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
 
   const grp=document.createElement('div');
   grp.id='hudgrp';
-  grp.style.cssText='display:flex;gap:14px;align-items:flex-start';
+  grp.style.cssText='display:flex;flex-direction:column;gap:14px;align-items:center';
   hud.appendChild(grp);
 
   const mp=document.createElement('div');
@@ -140,7 +140,7 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
 
   const tog=document.createElement('div');
   tog.id='hudtog';
-  tog.style.cssText='position:relative;flex:none;align-self:flex-start;margin-top:10px;width:34px;height:34px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(110,185,255,0.75);background:rgba(21,27,58,0.9);color:#fff;font:800 20px/30px sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.5);user-select:none';
+  tog.style.cssText='position:relative;flex:none;align-self:center;width:34px;height:34px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(110,185,255,0.75);background:rgba(21,27,58,0.9);color:#fff;font:800 20px/30px sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.5);user-select:none';
   const tb=document.createElement('div');
   tb.style.cssText='position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#ff3b4a;color:#fff;font:800 11px/18px sans-serif;text-align:center;pointer-events:none;display:none';
   const ar=document.createElement('span');
