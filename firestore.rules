@@ -11,6 +11,12 @@ service cloud.firestore {
     function walletPath(uid) {
       return /databases/$(database)/documents/wallets/$(uid);
     }
+    function nickPath(key) {
+      return /databases/$(database)/documents/nicknames/$(key);
+    }
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
     function levelFor(n) {
       return n >= 40 ? 5 : (n >= 30 ? 4 : (n >= 20 ? 3 : (n >= 10 ? 2 : 1)));
     }
@@ -40,11 +46,34 @@ service cloud.firestore {
         && request.resource.data.job == resource.data.job
         && request.resource.data.startedAt == resource.data.startedAt;
     }
+    function profileClean() {
+      return !request.resource.data.keys().hasAny(['usd', 'stars', 'level', 'shifts', 'wallet', 'homes']);
+    }
+    function nickOk(uid) {
+      return request.resource.data.nickKey is string
+        && existsAfter(nickPath(request.resource.data.nickKey))
+        && getAfter(nickPath(request.resource.data.nickKey)).data.uid == uid
+        && getAfter(nickPath(request.resource.data.nickKey)).data.display == request.resource.data.name;
+    }
 
     match /users/{uid} {
       allow read: if signedIn(uid);
-      allow create, update: if signedIn(uid)
-        && !request.resource.data.keys().hasAny(['usd', 'stars', 'level', 'shifts', 'wallet', 'homes']);
+      allow create: if signedIn(uid) && profileClean() && nickOk(uid);
+      allow update: if signedIn(uid) && profileClean() && nickOk(uid)
+        && (!('nickKey' in resource.data) || request.resource.data.nickKey == resource.data.nickKey);
+    }
+
+    match /nicknames/{key} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+        && key == key.lower()
+        && key.size() >= 2 && key.size() <= 16
+        && request.resource.data.keys().hasOnly(['uid', 'display'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.display is string
+        && request.resource.data.display.size() >= 2
+        && request.resource.data.display.size() <= 16
+        && getAfter(userPath(request.auth.uid)).data.nickKey == key;
     }
 
     match /wallets/{uid} {

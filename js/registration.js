@@ -6,6 +6,7 @@ const {t,getUI,setUI,applyStatic,store}=await import('./i18n.js?v='+V);
 const {$,INP,LST,maxBirth,validBirth,mountPicker}=await import('./util.js?v='+V);
 const {countries,countryBy}=await import('./countries.js?v='+V);
 const {langs,langBy,LMAP,C2L}=await import('./languages.js?v='+V);
+const {nickFormatError,nickFree}=await import('./nick.js?v='+V);
 
 const tg=window.Telegram&&window.Telegram.WebApp;
 export const SPOT=new THREE.Vector3(0.2,1.1,1.6);
@@ -46,6 +47,7 @@ export function showRegistration(prev,opts){
     const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
     const nick=$('nick');
     nick.value=(prev&&prev.name)||(u&&u.first_name?u.first_name.slice(0,16):'');
+    $('err').textContent=(opts&&opts.err)||'';
     let gender=(prev&&prev.gender)||'m';
     const gb=[...document.querySelectorAll('[data-g]')];
     const sync=()=>gb.forEach(x=>x.classList.toggle('on',x.dataset.g===gender));
@@ -83,14 +85,27 @@ export function showRegistration(prev,opts){
       switchUI(l.code);
       uinp.blur();
     },null,false);
-    $('go').textContent=t('next');
-    $('go').onclick=()=>{
-      const name=nick.value.trim();
+    const go=$('go');
+    go.textContent=t('next');
+    go.onclick=async()=>{
+      const name=nick.value.trim().replace(/\s+/g,' ');
       const er=$('err');
       if(name.length<2||name.length>16){er.textContent=t('e_nick');return}
+      const fe=nickFormatError(name);
+      if(fe){er.textContent=t(fe);return}
       if(!validBirth(birth.value)){er.textContent=t('e_birth');return}
       if(!cc){er.textContent=t('e_country');return}
       er.textContent='';
+      go.disabled=true;
+      try{
+        const free=await nickFree(name);
+        if(!free){er.textContent=t('e_nick_taken');go.disabled=false;return}
+      }catch(e){
+        er.textContent=t('e_gen')+': '+(e.code||e.message);
+        go.disabled=false;
+        return;
+      }
+      go.disabled=false;
       box.style.display='none';
       clist.style.display='none';
       ulist.style.display='none';

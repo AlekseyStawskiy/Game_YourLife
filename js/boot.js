@@ -5,6 +5,7 @@ const {$}=await import('./util.js?v='+V);
 const {LMAP}=await import('./languages.js?v='+V);
 const {waitUser,showAuth,loadProfile,writeProfile,setCurrent}=await import('./auth.js?v='+V);
 const {showRegistration,createHero,SPOT,PROFILE_V}=await import('./registration.js?v='+V);
+const {claimNick,nickKey}=await import('./nick.js?v='+V);
 const {openProfile}=await import('./profile.js?v='+V);
 const {showLobby,hideLobby}=await import('./lobby.js?v='+V);
 const {ensureWallet,getWallet,onWallet}=await import('./economy.js?v='+V);
@@ -34,7 +35,8 @@ function goTo(loc){
   }
 }
 
-const isReady=p=>!!(p&&p.v===PROFILE_V&&p.gender&&p.birth&&p.country&&p.ui&&LMAP[p.ui]);
+const fieldsOk=p=>!!(p&&p.v===PROFILE_V&&p.gender&&p.birth&&p.country&&p.ui&&LMAP[p.ui]);
+const isReady=p=>fieldsOk(p)&&!!p.nickKey&&p.nickKey===nickKey(p.name||'');
 
 export async function boot(scene){
   const t0=Date.now();
@@ -64,19 +66,30 @@ export async function boot(scene){
   onWallet(setWallet);
   if(p&&p.ui&&LMAP[p.ui])await setUI(p.ui);
   const hasHero=!!(p&&p.v>=3&&p.gender);
-  const hasNew=isReady(p);
+  const hasFields=fieldsOk(p);
   if(!hasHero){
     showScene(true);
     p=await createHero(scene,p);
     showScene(false);
-  }else if(!hasNew){
+  }else if(!hasFields){
     const r=await showRegistration(p,{noGender:true});
     p.name=r.name;p.birth=r.birth;p.country=r.country;p.ui=r.ui;p.v=PROFILE_V;
   }
   await setUI(p.ui||getUI());
-  if(!hasHero||!hasNew||p.uid!==user.uid||p.email!==(user.email||'')){
+  const email=(user.email||'').toLowerCase();
+  const must=!hasHero||!hasFields||!p.nickKey||p.nickKey!==nickKey(p.name||'');
+  if(must){
     p.uid=user.uid;
-    p.email=user.email||'';
+    p.email=email;
+    while(true){
+      const r=await claimNick(user,p);
+      if(r.ok){p.nickKey=r.key;p.name=r.name;break}
+      const x=await showRegistration(p,{noGender:true,err:t('e_nick_taken')});
+      p.name=x.name;p.birth=x.birth;p.country=x.country;p.ui=x.ui;
+    }
+  }else if(p.uid!==user.uid||p.email!==email){
+    p.uid=user.uid;
+    p.email=email;
     await writeProfile(user.uid,p);
   }
   await loadLists();
