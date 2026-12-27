@@ -19,18 +19,30 @@ const db=getFirestore(app);
 const PROFILE_V=5;
 let curUser=null;
 
-const UIL=[['ru','🇷🇺','Русский'],['en','🇬🇧','English'],['uk','🇺🇦','Українська'],['de','🇩🇪','Deutsch'],['es','🇪🇸','Español']];
+const LC='aa:ET:афарский|ab:GE:абхазский|ae:IR:авестийский|af:ZA:африкаанс|ak:GH:акан|am:ET:амхарский|an:ES:арагонский|ar:SA:арабский|as:IN:ассамский|av:RU:аварский|ay:BO:аймара|az:AZ:азербайджанский|ba:RU:башкирский|be:BY:белорусский|bg:BG:болгарский|bh:IN:бихари|bi:VU:бислама|bm:ML:бамбара|bn:BD:бенгальский|bo:CN:тибетский|br:FR:бретонский|bs:BA:боснийский|ca:ES:каталанский|ce:RU:чеченский|ch:GU:чаморро|co:FR:корсиканский|cr:CA:кри|cs:CZ:чешский|cu:RU:церковнославянский|cv:RU:чувашский|cy:GB:валлийский|da:DK:датский|de:DE:немецкий|dv:MV:мальдивский|dz:BT:дзонг-кэ|ee:GH:эве|el:GR:греческий|en:GB:английский|eo::эсперанто|es:ES:испанский|et:EE:эстонский|eu:ES:баскский|fa:IR:персидский|ff:SN:фула|fi:FI:финский|fj:FJ:фиджийский|fo:FO:фарерский|fr:FR:французский|fy:NL:фризский|ga:IE:ирландский|gd:GB:шотландский гэльский|gl:ES:галисийский|gn:PY:гуарани|gu:IN:гуджарати|gv:IM:мэнский|ha:NG:хауса|he:IL:иврит|hi:IN:хинди|ho:PG:хири-моту|hr:HR:хорватский|ht:HT:гаитянский|hu:HU:венгерский|hy:AM:армянский|hz:NA:гереро|ia::интерлингва|id:ID:индонезийский|ie::интерлингве|ig:NG:игбо|ii:CN:носу|ik:US:инупиак|io::идо|is:IS:исландский|it:IT:итальянский|iu:CA:инуктитут|ja:JP:японский|jv:ID:яванский|ka:GE:грузинский|kg:CD:конго|ki:KE:кикуйю|kj:AO:кваньяма|kk:KZ:казахский|kl:GL:гренландский|km:KH:кхмерский|kn:IN:каннада|ko:KR:корейский|kr:NG:канури|ks:IN:кашмири|ku:IQ:курдский|kv:RU:коми|kw:GB:корнский|ky:KG:киргизский|la:VA:латинский|lb:LU:люксембургский|lg:UG:ганда|li:NL:лимбургский|ln:CD:лингала|lo:LA:лаосский|lt:LT:литовский|lu:CD:луба-катанга|lv:LV:латышский|mg:MG:малагасийский|mh:MH:маршалльский|mi:NZ:маори|mk:MK:македонский|ml:IN:малаялам|mn:MN:монгольский|mr:IN:маратхи|ms:MY:малайский|mt:MT:мальтийский|my:MM:бирманский|na:NR:науру|nb:NO:норвежский букмол|nd:ZW:северный ндебеле|ne:NP:непальский|ng:NA:ндонга|nl:NL:нидерландский|nn:NO:нюнорск|no:NO:норвежский|nr:ZA:южный ндебеле|nv:US:навахо|ny:MW:ньянджа|oc:FR:окситанский|oj:CA:оджибве|om:ET:оромо|or:IN:ория|os:RU:осетинский|pa:IN:панджаби|pi:IN:пали|pl:PL:польский|ps:AF:пушту|pt:PT:португальский|qu:PE:кечуа|rm:CH:романшский|rn:BI:рунди|ro:RO:румынский|ru:RU:русский|rw:RW:киньяруанда|sa:IN:санскрит|sc:IT:сардинский|sd:PK:синдхи|se:NO:северносаамский|sg:CF:санго|si:LK:сингальский|sk:SK:словацкий|sl:SI:словенский|sm:WS:самоанский|sn:ZW:шона|so:SO:сомалийский|sq:AL:албанский|sr:RS:сербский|ss:SZ:свази|st:LS:сесото|su:ID:сунданский|sv:SE:шведский|sw:TZ:суахили|ta:IN:тамильский|te:IN:телугу|tg:TJ:таджикский|th:TH:тайский|ti:ER:тигринья|tk:TM:туркменский|tl:PH:тагальский|tn:BW:тсвана|to:TO:тонганский|tr:TR:турецкий|ts:ZA:тсонга|tt:RU:татарский|tw:GH:тви|ty:PF:таитянский|ug:CN:уйгурский|uk:UA:украинский|ur:PK:урду|uz:UZ:узбекский|ve:ZA:венда|vi:VN:вьетнамский|vo::волапюк|wa:BE:валлонский|wo:SN:волоф|xh:ZA:коса|yi:IL:идиш|yo:NG:йоруба|za:CN:чжуанский|zh:CN:китайский|zu:ZA:зулу';
+const POP=['ru','en','uk','be','kk','uz','az','hy','ka','de','fr','es','it','pt','pl','tr','ar','zh','ja','ko','hi'];
+const NAT={ru:'Русский',en:'English',uk:'Українська',de:'Deutsch',es:'Español'};
 const IDX={ru:0,en:1,uk:2,de:3,es:4};
+const LMAP={};
+const C2L={};
+LC.split('|').forEach(s=>{
+  const a=s.split(':'),code=a[0],cc=a[1]||'';
+  LMAP[code]={cc,ru:a[2]};
+  if(cc&&(!C2L[cc]||(POP.indexOf(code)>=0&&POP.indexOf(C2L[cc])<0)))C2L[cc]=code;
+});
+'AU:en,AT:de,CH:de,LI:de,BE:fr,CA:en,US:en,NZ:en,IE:en,ZA:en,NG:en,IN:hi,ES:es,MX:es,AR:es,CO:es,CL:es,PE:es,VE:es,EC:es,UY:es,PY:es,BO:es,CU:es,DO:es,GT:es,HN:es,NI:es,PA:es,CR:es,SV:es,PR:es,BR:pt,AO:pt,MZ:pt,MC:fr,SN:fr,CD:fr,CI:fr,CM:fr,DZ:ar,EG:ar,MA:ar,TN:ar,LY:ar,SD:ar,IQ:ar,JO:ar,KW:ar,LB:ar,OM:ar,QA:ar,YE:ar,AE:ar,BH:ar,SY:ar,SA:ar,PK:ur,CN:zh,TW:zh,HK:zh,MO:zh,SG:en,ZW:en,GH:en,KE:en,UG:en,TZ:sw,LU:fr,CY:el,MT:mt,GB:en,RU:ru'.split(',').forEach(s=>{const a=s.split(':');C2L[a[0]]=a[1]});
+
 let UI='ru';
+const TR={};
 const store={
   get(){try{return localStorage.getItem('yl_ui')}catch(e){return null}},
   set(v){try{localStorage.setItem('yl_ui',v)}catch(e){}}
 };
 function initUI(){
   const s=store.get();
-  if(s&&IDX[s]!==undefined){UI=s;return}
+  if(s&&LMAP[s]){UI=s;return}
   const n=(navigator.language||'en').slice(0,2).toLowerCase();
-  UI=IDX[n]!==undefined?n:'en';
+  UI=LMAP[n]?n:'en';
 }
 
 const DICT={
@@ -60,6 +72,7 @@ const DICT={
   country:'Страна|Country|Країна|Land|País',
   ui_lang:'Язык игры|Game language|Мова гри|Spielsprache|Idioma del juego',
   s_country:'Найди свою страну…|Find your country…|Знайди свою країну…|Land suchen…|Busca tu país…',
+  s_lang:'Найди язык…|Find a language…|Знайди мову…|Sprache suchen…|Busca un idioma…',
   next:'Далее|Next|Далі|Weiter|Siguiente',
   start:'Начать|Start|Почати|Starten|Empezar',
   back:'Назад|Back|Назад|Zurück|Atrás',
@@ -78,7 +91,47 @@ const DICT={
   chg_birth:'Изменить дату рождения|Change date of birth|Змінити дату народження|Geburtsdatum ändern|Cambiar fecha de nacimiento',
   chg_country:'Изменить страну|Change country|Змінити країну|Land ändern|Cambiar país'
 };
-const t=k=>{const v=DICT[k];if(!v)return k;const a=v.split('|');return a[IDX[UI]]||a[0]};
+const t=k=>{
+  const v=DICT[k];
+  if(!v)return k;
+  const a=v.split('|');
+  if(IDX[UI]!==undefined)return a[IDX[UI]]||a[0];
+  const tr=TR[UI];
+  return (tr&&tr[k])||a[1]||a[0];
+};
+
+async function gtr(text,code){
+  const tl={zh:'zh-CN',nb:'no',nn:'no',he:'iw'}[code]||code;
+  const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl='+tl+'&dt=t&q='+encodeURIComponent(text));
+  const j=await r.json();
+  return j[0].map(x=>x[0]).join('');
+}
+async function loadTr(code){
+  if(IDX[code]!==undefined||TR[code])return;
+  try{
+    const c=localStorage.getItem('yl_tr_'+code);
+    if(c){TR[code]=JSON.parse(c);return}
+  }catch(e){}
+  const keys=Object.keys(DICT),out={};
+  for(let i=0;i<keys.length;i+=8){
+    await Promise.all(keys.slice(i,i+8).map(async k=>{
+      try{out[k]=await gtr(DICT[k].split('|')[1],code)}catch(e){}
+    }));
+  }
+  TR[code]=out;
+  if(Object.keys(out).length>keys.length*0.8){
+    try{localStorage.setItem('yl_tr_'+code,JSON.stringify(out))}catch(e){}
+  }
+}
+async function setUI(code){
+  UI=code;
+  store.set(code);
+  applyStatic();
+  if(IDX[code]===undefined&&!TR[code]){
+    await loadTr(code);
+    if(UI===code)applyStatic();
+  }
+}
 
 const ERRK={
   'auth/invalid-email':'e_email','auth/missing-password':'e_fill','auth/weak-password':'e_weak',
@@ -116,6 +169,31 @@ function countries(){
   return CC;
 }
 const countryBy=c=>countries().find(x=>x.code===c)||null;
+
+let LL=null,LK='';
+function langs(){
+  if(LL&&LK===UI)return LL;
+  let en=null;
+  try{en=new Intl.DisplayNames(['en'],{type:'language'})}catch(e){}
+  LL=Object.keys(LMAP).map(code=>{
+    const m=LMAP[code];
+    const ru=m.ru.charAt(0).toUpperCase()+m.ru.slice(1);
+    let e='';
+    try{if(en)e=en.of(code)||''}catch(x){}
+    if(e===code)e='';
+    let name=NAT[code];
+    if(!name)name=UI==='ru'?ru:(e||ru);
+    return {code,name,flag:flagOf(m.cc),key:norm(name+' '+ru+' '+e+' '+code)};
+  });
+  LL.sort((x,y)=>{
+    const i=POP.indexOf(x.code),j=POP.indexOf(y.code);
+    if(i>=0||j>=0){if(i<0)return 1;if(j<0)return -1;return i-j}
+    return x.name.localeCompare(y.name,UI);
+  });
+  LK=UI;
+  return LL;
+}
+const langBy=c=>langs().find(x=>x.code===c)||null;
 
 const pad=n=>String(n).padStart(2,'0');
 const isoOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -168,6 +246,8 @@ function applyStatic(){
   s('#lb_ui',t('ui_lang'));
   const ci=$('cinp');
   if(ci)ci.placeholder=t('s_country');
+  const ui=$('uinp');
+  if(ui)ui.placeholder=t('s_lang');
 }
 
 function waitUser(){
@@ -206,10 +286,10 @@ const INP='width:100%;box-sizing:border-box;padding:12px;border-radius:10px;bord
 const LST='display:none;max-height:170px;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;margin-top:6px;border-radius:10px;background:#0a0f1e;border:1px solid #2c3670';
 const ITM='padding:10px 12px;font-size:15px;border-bottom:1px solid #1c2450;color:#fff';
 
-function mountCountry(input,list,onPick,onType,always){
+function mountPicker(input,list,getItems,onPick,onType,always){
   const render=q=>{
     const n=norm(q.trim());
-    const items=countries().filter(c=>!n||c.key.indexOf(n)>=0);
+    const items=getItems().filter(c=>!n||c.key.indexOf(n)>=0);
     list.innerHTML='';
     items.forEach(c=>{
       const d=document.createElement('div');
@@ -229,23 +309,26 @@ function ensureRegFields(){
   if($('birth'))return;
   const err=$('err'),par=err.parentNode;
   const lab=id=>{const l=document.createElement('label');l.id=id;par.insertBefore(l,err)};
+  const inp=(id,css)=>{
+    const c=document.createElement('input');
+    c.id=id;c.type='text';c.autocomplete='off';c.style.cssText=css||INP;
+    par.insertBefore(c,err);
+    return c;
+  };
+  const lst=id=>{
+    const l=document.createElement('div');
+    l.id=id;l.style.cssText=LST;
+    par.insertBefore(l,err);
+  };
   lab('lb_birth');
-  const b=document.createElement('input');
-  b.id='birth';b.type='date';b.min='1900-01-01';b.max=maxBirth();
-  b.style.cssText=INP+';color-scheme:dark;min-height:46px';
-  par.insertBefore(b,err);
+  const b=inp('birth',INP+';color-scheme:dark;min-height:46px');
+  b.type='date';b.min='1900-01-01';b.max=maxBirth();
   lab('lb_country');
-  const c=document.createElement('input');
-  c.id='cinp';c.type='text';c.autocomplete='off';
-  c.style.cssText=INP;
-  par.insertBefore(c,err);
-  const l=document.createElement('div');
-  l.id='clist';l.style.cssText=LST;
-  par.insertBefore(l,err);
+  inp('cinp');
+  lst('clist');
   lab('lb_ui');
-  const r=document.createElement('div');
-  r.id='uirow';r.className='row';r.style.flexWrap='wrap';
-  par.insertBefore(r,err);
+  inp('uinp');
+  lst('ulist');
 }
 
 function showRegistration(prev,opts){
@@ -265,32 +348,34 @@ function showRegistration(prev,opts){
     const hideG=!!(opts&&opts.noGender);
     if(rl[1])rl[1].style.display=hideG?'none':'block';
     gb[0].parentNode.style.display=hideG?'none':'flex';
-    const birth=$('birth'),cinp=$('cinp'),clist=$('clist'),row=$('uirow');
+    const birth=$('birth'),cinp=$('cinp'),clist=$('clist'),uinp=$('uinp'),ulist=$('ulist');
     birth.value=(prev&&prev.birth)||'';
     let cc=(prev&&prev.country)||null;
-    let ui=(prev&&prev.ui&&IDX[prev.ui]!==undefined)?prev.ui:UI;
-    UI=ui;
+    let uiTouched=!!(prev&&prev.ui);
+    let ui=(prev&&prev.ui&&LMAP[prev.ui])?prev.ui:UI;
     const showC=()=>{const c=cc?countryBy(cc):null;cinp.value=c?c.flag+' '+c.name:''};
-    const chips=()=>{
-      row.innerHTML='';
-      UIL.forEach(l=>{
-        const bt=document.createElement('button');
-        bt.textContent=l[1]+' '+l[2];
-        bt.style.flex='1 1 42%';
-        bt.className=l[0]===ui?'on':'';
-        bt.onclick=()=>{
-          ui=l[0];UI=ui;
-          applyStatic();
-          chips();
-          showC();
-        };
-        row.appendChild(bt);
-      });
+    const showU=()=>{const l=langBy(ui);uinp.value=l?l.flag+' '+l.name:''};
+    const switchUI=code=>{
+      ui=code;
+      setUI(code).then(()=>{showC();showU()});
+      showC();showU();
     };
+    if(ui!==UI)switchUI(ui);
     applyStatic();
-    chips();
     showC();
-    mountCountry(cinp,clist,c=>{cc=c.code;cinp.value=c.flag+' '+c.name;cinp.blur()},()=>{cc=null},false);
+    showU();
+    mountPicker(cinp,clist,countries,c=>{
+      cc=c.code;
+      showC();
+      cinp.blur();
+      const l=C2L[cc];
+      if(!uiTouched&&l&&LMAP[l]&&l!==ui)switchUI(l);
+    },()=>{cc=null},false);
+    mountPicker(uinp,ulist,langs,l=>{
+      uiTouched=true;
+      switchUI(l.code);
+      uinp.blur();
+    },null,false);
     $('go').textContent=t('next');
     $('go').onclick=()=>{
       const name=nick.value.trim();
@@ -301,6 +386,7 @@ function showRegistration(prev,opts){
       er.textContent='';
       box.style.display='none';
       clist.style.display='none';
+      ulist.style.display='none';
       store.set(ui);
       res({name,gender,birth:birth.value,country:cc,ui});
     };
@@ -493,7 +579,7 @@ function openProfile(p,H){
       lst.style.cssText=LST+';max-height:260px';
       sh.card.appendChild(inp);
       sh.card.appendChild(lst);
-      mountCountry(inp,lst,async cc=>{
+      mountPicker(inp,lst,countries,async cc=>{
         p.country=cc.code;
         await saveProfile({country:cc.code});
         sh.close();
@@ -503,6 +589,14 @@ function openProfile(p,H){
     b.appendChild(span(C.flag,'font-size:30px;line-height:1;filter:drop-shadow(0 0 8px rgba(110,185,255,0.95))'));
     b.appendChild(span(C.name,TXT));
     b.appendChild(span('\u270E',EDIT));
+    info.appendChild(b);
+  }
+  const Lg=p.ui?langBy(p.ui):null;
+  if(Lg){
+    const b=pill(false,()=>{});
+    b.style.cursor='default';
+    b.appendChild(span('🌐','font-size:22px;line-height:1'));
+    b.appendChild(span(Lg.flag+' '+Lg.name,TXT));
     info.appendChild(b);
   }
 
@@ -517,21 +611,21 @@ function openProfile(p,H){
     bl.onclick=()=>{
       sh.close();
       const s2=sheet(t('chg_lang'));
-      UIL.forEach(l=>{
-        const b=document.createElement('button');
-        b.textContent=l[1]+'  '+l[2]+(l[0]===UI?'  \u2713':'');
-        b.style.cssText=BTN+(l[0]===UI?';border-color:#66b3ff':'');
-        b.onclick=async()=>{
-          UI=l[0];
-          store.set(UI);
-          p.ui=UI;
-          applyStatic();
-          await saveProfile({ui:UI});
-          s2.close();
-          reopen();
-        };
-        s2.card.appendChild(b);
-      });
+      const inp=document.createElement('input');
+      inp.type='text';inp.autocomplete='off';inp.placeholder=t('s_lang');
+      inp.style.cssText=INP;
+      const lst=document.createElement('div');
+      lst.style.cssText=LST+';max-height:300px';
+      s2.card.appendChild(inp);
+      s2.card.appendChild(lst);
+      mountPicker(inp,lst,langs,async l=>{
+        s2.card.style.opacity='0.6';
+        p.ui=l.code;
+        await setUI(l.code);
+        await saveProfile({ui:l.code});
+        s2.close();
+        reopen();
+      },null,true);
     };
     const lo=document.createElement('button');
     lo.textContent='🚪  '+t('logout');
@@ -555,6 +649,7 @@ export async function boot(scene){
   const t0=Date.now();
   initUI();
   applyStatic();
+  if(IDX[UI]===undefined)loadTr(UI).then(()=>applyStatic());
   let user=null,p=null,fail=null;
   P(60,t('lg'));
   try{
@@ -572,18 +667,16 @@ export async function boot(scene){
     p=await loadProfile(user);
   }
   curUser=user;
-  if(p&&p.ui&&IDX[p.ui]!==undefined){UI=p.ui;store.set(UI);applyStatic()}
+  if(p&&p.ui&&LMAP[p.ui])await setUI(p.ui);
   const hasHero=!!(p&&p.v>=3&&p.gender);
-  const hasNew=!!(p&&p.v===PROFILE_V&&p.birth&&p.country&&p.ui);
+  const hasNew=!!(p&&p.v===PROFILE_V&&p.birth&&p.country&&p.ui&&LMAP[p.ui]);
   if(!hasHero){
     p=await createHero(scene,p);
   }else if(!hasNew){
     const r=await showRegistration(p,{noGender:true});
     p.name=r.name;p.birth=r.birth;p.country=r.country;p.ui=r.ui;p.v=PROFILE_V;
   }
-  UI=p.ui||UI;
-  store.set(UI);
-  applyStatic();
+  await setUI(p.ui||UI);
   if(!hasHero||!hasNew||p.uid!==user.uid||p.email!==(user.email||'')){
     p.uid=user.uid;
     p.email=user.email||'';
