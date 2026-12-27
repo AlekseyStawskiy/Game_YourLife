@@ -1,4 +1,4 @@
-import {doc,getDoc,setDoc,updateDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {doc,getDoc,getDocs,collection,setDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const V=window.__v||'0';
 const {getDb,getUid}=await import('./auth.js?v='+V);
@@ -30,6 +30,15 @@ export function shiftsToNext(job){
   return l>=JOB_MAX?0:l*JOB_STEP-n;
 }
 
+async function loadHomes(uid){
+  const out={};
+  try{
+    const s=await getDocs(collection(getDb(),'wallets',uid,'homes'));
+    s.forEach(d=>{out[d.id]=true});
+  }catch(e){}
+  return out;
+}
+
 export async function ensureWallet(){
   const uid=getUid();
   if(!uid)return false;
@@ -38,7 +47,8 @@ export async function ensureWallet(){
     const s=await getDoc(ref);
     if(s.exists()){
       const d=s.data();
-      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{},homes:d.homes||{}});
+      const homes=await loadHomes(uid);
+      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{},homes});
     }else{
       await setDoc(ref,{usd:0,shifts:0,level:1});
       set({usd:0,level:1,shifts:0,jobs:{},homes:{}});
@@ -54,9 +64,13 @@ export async function buyRoom(id,price){
   if(!uid)return {ok:false,error:'auth'};
   if(wallet.homes&&wallet.homes[id]===true)return {ok:false,error:'owned'};
   if(wallet.usd<price)return {ok:false,error:'poor'};
+  const db=getDb();
   const next=Object.assign({},wallet,{usd:wallet.usd-price,homes:Object.assign({},wallet.homes||{},{[id]:true})});
   try{
-    await updateDoc(doc(getDb(),'wallets',uid),{usd:next.usd,['homes.'+id]:true});
+    const b=writeBatch(db);
+    b.update(doc(db,'wallets',uid),{usd:next.usd,lastBuy:id});
+    b.set(doc(db,'wallets',uid,'homes',id),{at:serverTimestamp()});
+    await b.commit();
     set(next);
     return {ok:true,wallet:next};
   }catch(e){

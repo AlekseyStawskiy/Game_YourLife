@@ -11,6 +11,15 @@ service cloud.firestore {
     function shiftPath(uid) {
       return /databases/$(database)/documents/shifts/$(uid);
     }
+    function walletPath(uid) {
+      return /databases/$(database)/documents/wallets/$(uid);
+    }
+    function homePath(uid, id) {
+      return /databases/$(database)/documents/wallets/$(uid)/homes/$(id);
+    }
+    function catalogPath() {
+      return /databases/$(database)/documents/catalog/rooms;
+    }
     function nickPath(key) {
       return /databases/$(database)/documents/nicknames/$(key);
     }
@@ -66,9 +75,6 @@ service cloud.firestore {
     function oldJobs() {
       return resource.data.get('jobs', {});
     }
-    function oldHomes() {
-      return resource.data.get('homes', {});
-    }
     function curJob(uid) {
       return get(shiftPath(uid)).data.job;
     }
@@ -89,15 +95,19 @@ service cloud.firestore {
         && getAfter(shiftPath(uid)).data.endedAt == request.time
         && walletPayOk(uid);
     }
-    function buyRoom(id, price) {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'homes'])
-        && request.resource.data.shifts == resource.data.shifts
-        && request.resource.data.homes.diff(oldHomes()).addedKeys().hasOnly([id])
-        && request.resource.data.homes.diff(oldHomes()).addedKeys().size() == 1
-        && request.resource.data.homes.diff(oldHomes()).affectedKeys().hasOnly([id])
-        && request.resource.data.homes[id] == true
-        && request.resource.data.usd == resource.data.usd - price
-        && request.resource.data.usd >= 0;
+    function buyWalletOk(uid) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'lastBuy'])
+        && request.resource.data.lastBuy is string
+        && request.resource.data.lastBuy in get(catalogPath()).data
+        && request.resource.data.usd == resource.data.usd - get(catalogPath()).data[request.resource.data.lastBuy]
+        && request.resource.data.usd >= 0
+        && !exists(homePath(uid, request.resource.data.lastBuy))
+        && existsAfter(homePath(uid, request.resource.data.lastBuy));
+    }
+
+    match /catalog/{docId} {
+      allow read: if verified();
+      allow write: if false;
     }
 
     match /users/{uid} {
@@ -128,7 +138,16 @@ service cloud.firestore {
         && request.resource.data.shifts == 0
         && request.resource.data.level == 1;
       allow update: if signedIn(uid)
-        && (shiftWalletOk(uid) || buyRoom('neon_loft', 2500));
+        && (shiftWalletOk(uid) || buyWalletOk(uid));
+
+      match /homes/{id} {
+        allow read: if signedIn(uid);
+        allow create: if signedIn(uid)
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time
+          && getAfter(walletPath(uid)).data.lastBuy == id
+          && get(walletPath(uid)).data.usd - getAfter(walletPath(uid)).data.usd == get(catalogPath()).data[id];
+      }
     }
 
     match /shifts/{uid} {
