@@ -5,7 +5,7 @@ const CN='AF:Афганистан|AL:Албания|DZ:Алжир|AD:Андор�
 const CPOP=['RU','UA','BY','KZ','UZ','AZ','AM','GE','US','GB','DE','FR','ES','IT','TR','PL','CN','JP','KR','IN'];
 
 let CC=null,CK='';
-export function countryList(ui){
+export function countries(ui){
   if(CC&&CK===ui)return CC;
   let en=null,dn=null;
   try{en=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
@@ -28,4 +28,4 @@ export function countryList(ui){
   CK=ui;
   return CC;
 }
-export const countryBy=(ui,code)=>countryList(ui).find(x=>x.code===code)||null;
+export const countryBy=(ui,code)=>countries(ui).find(x=>x.code===code)||null;
