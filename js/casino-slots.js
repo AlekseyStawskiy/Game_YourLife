@@ -173,20 +173,28 @@ export function makeSlots(c,H){
     }
   };
 
-  let tk=0;
+  let sp=null;
   const stopTicks=()=>{
-    if(tk)clearInterval(tk);
-    tk=0;
+    if(sp){
+      sp.end();
+      sp=null;
+    }
   };
   const startSpin=()=>{
     reels.forEach(r=>r.spin());
-    snd.lever();
     stopTicks();
-    tk=setInterval(()=>snd.tick(),70);
+    sp=snd.spin(4);
   };
   const runStop=async(g,fast)=>{
     const T=fast?380:700,st=fast?170:380;
-    await Promise.all(reels.map((r,i)=>delay(i*st).then(()=>r.stop(g[i],T)).then(()=>snd.reelStop())));
+    const h=sp;
+    await Promise.all(reels.map((r,i)=>delay(i*st).then(()=>{
+      if(h)h.slow(i,T);
+      return r.stop(g[i],T);
+    }).then(()=>{
+      if(h)h.stopReel(i);
+      snd.reelStop();
+    })));
     stopTicks();
   };
   const lvl=w=>w>=10?2:(w>=3?1:0);

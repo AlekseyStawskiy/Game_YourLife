@@ -1,4 +1,4 @@
-let ctx=null,master=null,muted=false;
+let ctx=null,master=null,muted=false,clickBuf=null,noiseBuf=null;
 try{muted=localStorage.getItem('cs_mute')==='1'}catch(e){}
 
 function ac(){
@@ -7,11 +7,26 @@ function ac(){
     if(!C)return null;
     ctx=new C();
     master=ctx.createGain();
-    master.gain.value=0.5;
+    master.gain.value=0.55;
     master.connect(ctx.destination);
   }
   if(ctx.state==='suspended')ctx.resume();
   return ctx;
+}
+
+function bufs(a){
+  if(clickBuf)return;
+  const n=Math.floor(a.sampleRate*0.016);
+  clickBuf=a.createBuffer(1,n,a.sampleRate);
+  const d=clickBuf.getChannelData(0);
+  for(let i=0;i<n;i++){
+    const t=i/a.sampleRate;
+    d[i]=(Math.random()*2-1)*0.7*Math.exp(-t*380)+Math.sin(6.283*2300*t)*0.5*Math.exp(-t*450);
+  }
+  const m=Math.floor(a.sampleRate*1);
+  noiseBuf=a.createBuffer(1,m,a.sampleRate);
+  const e=noiseBuf.getChannelData(0);
+  for(let i=0;i<m;i++)e[i]=Math.random()*2-1;
 }
 
 function tone(f,t,d,type,v,to){
@@ -52,6 +67,38 @@ function noise(t,d,v,f,q){
   src.start(a.currentTime+t);
 }
 
+function click(v){
+  const a=ac();
+  if(!a||muted||!clickBuf)return;
+  const s=a.createBufferSource();
+  s.buffer=clickBuf;
+  s.playbackRate.value=0.8+Math.random()*0.7;
+  const g=a.createGain();
+  g.gain.value=(v||0.12)*(0.6+Math.random()*0.8);
+  s.connect(g);
+  g.connect(master);
+  s.start();
+}
+
+function bell(f,t,v,d){
+  [[1,1],[2.76,0.5],[5.4,0.25],[8.93,0.12]].forEach(p=>{
+    tone(f*p[0],t,(d||1.1)/(1+p[0]*0.15),'sine',v*p[1]);
+  });
+}
+
+function coin(t,v){
+  const f=2600+Math.random()*2200;
+  tone(f,t,0.09,'sine',v*0.8);
+  tone(f*1.52,t,0.07,'sine',v*0.5);
+  tone(f*2.3,t,0.05,'triangle',v*0.3);
+  noise(t,0.02,v*0.4,5000,2);
+}
+
+function coinRain(n,span,start){
+  for(let i=0;i<n;i++)coin((start||0)+Math.pow(Math.random(),0.85)*span,0.1+Math.random()*0.05);
+  for(let i=0;i<Math.max(2,Math.floor(n/6));i++)noise((start||0)+Math.random()*span,0.05,0.12,500,0.8);
+}
+
 export const snd={
   unlock(){ac()},
   get muted(){return muted},
@@ -61,48 +108,132 @@ export const snd={
     return muted;
   },
   lever(){
-    noise(0,0.2,0.35,600,0.8);
-    tone(160,0,0.12,'square',0.15,70);
-    tone(90,0.05,0.16,'sine',0.3,50);
+    noise(0,0.06,0.5,900,0.8);
+    tone(95,0.02,0.18,'sine',0.5,45);
+    for(let i=0;i<7;i++)noise(0.08+i*0.035,0.012,0.22,3200,2);
+    tone(1700,0.34,0.05,'square',0.05);
+  },
+  spin(n){
+    const a=ac();
+    const nop={slow(){},stopReel(){},end(){}};
+    if(!a||muted)return nop;
+    bufs(a);
+    snd.lever();
+    const t0=a.currentTime+0.12;
+    const hum=a.createOscillator(),hl=a.createBiquadFilter(),hg=a.createGain();
+    hum.type='sawtooth';
+    hum.frequency.setValueAtTime(38,t0);
+    hum.frequency.linearRampToValueAtTime(74,t0+0.5);
+    hl.type='lowpass';
+    hl.frequency.value=280;
+    hg.gain.setValueAtTime(0.0001,t0);
+    hg.gain.exponentialRampToValueAtTime(0.09,t0+0.4);
+    hum.connect(hl);
+    hl.connect(hg);
+    hg.connect(master);
+    hum.start(t0);
+    const lfo=a.createOscillator(),lg=a.createGain();
+    lfo.frequency.value=7;
+    lg.gain.value=3;
+    lfo.connect(lg);
+    lg.connect(hum.frequency);
+    lfo.start(t0);
+    const ws=a.createBufferSource();
+    ws.buffer=noiseBuf;
+    ws.loop=true;
+    const wf=a.createBiquadFilter();
+    wf.type='bandpass';
+    wf.frequency.value=1200;
+    wf.Q.value=0.7;
+    const wg=a.createGain();
+    wg.gain.setValueAtTime(0.0001,t0);
+    wg.gain.exponentialRampToValueAtTime(0.06,t0+0.4);
+    ws.connect(wf);
+    wf.connect(wg);
+    wg.connect(master);
+    ws.start(t0);
+    const R=[];
+    for(let i=0;i<n;i++){
+      const r={alive:true,slowAt:0,T:1,base:30+i*5,tm:0};
+      const loop=()=>{
+        if(!r.alive)return;
+        click(0.13);
+        let p=r.base*(0.8+Math.random()*0.4);
+        if(r.slowAt){
+          const pr=Math.min(1,(performance.now()-r.slowAt)/r.T);
+          p=r.base*(1+6*pr*pr);
+        }
+        r.tm=setTimeout(loop,p);
+      };
+      r.tm=setTimeout(loop,160+i*20);
+      R.push(r);
+    }
+    let ended=false;
+    return {
+      slow(i,T){
+        if(R[i]){R[i].slowAt=performance.now();R[i].T=T}
+      },
+      stopReel(i){
+        if(R[i]){R[i].alive=false;clearTimeout(R[i].tm)}
+      },
+      end(){
+        if(ended)return;
+        ended=true;
+        R.forEach(r=>{r.alive=false;clearTimeout(r.tm)});
+        const t=a.currentTime;
+        hg.gain.cancelScheduledValues(t);
+        hg.gain.setValueAtTime(Math.max(0.0001,hg.gain.value),t);
+        hg.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
+        wg.gain.cancelScheduledValues(t);
+        wg.gain.setValueAtTime(Math.max(0.0001,wg.gain.value),t);
+        wg.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
+        setTimeout(()=>{
+          try{hum.stop();lfo.stop();ws.stop()}catch(e){}
+        },400);
+      }
+    };
   },
   tick(){
     tone(380+Math.random()*140,0,0.035,'square',0.06);
   },
   reelStop(){
-    tone(150,0,0.14,'sine',0.45,55);
-    noise(0,0.05,0.25,2500,1);
+    tone(130,0,0.16,'sine',0.5,50);
+    noise(0,0.04,0.35,700,0.8);
+    tone(2400,0,0.05,'square',0.05);
   },
   coins(n){
-    for(let i=0;i<n;i++)tone(1500+Math.random()*900,i*0.07,0.09,'triangle',0.16,2400);
+    coinRain(n,Math.max(0.6,n*0.07),0);
   },
   win(level){
-    const N=[523,659,784,1047,1319];
-    const k=level>=1?5:3;
-    for(let i=0;i<k;i++)tone(N[i],i*0.09,0.22,'triangle',0.3);
-    if(level>=1)tone(1047,0.45,0.5,'sine',0.2);
-    if(level>=2){
-      [523,659,784].forEach(f=>tone(f,0.5,0.9,'sawtooth',0.08));
-      snd.coins(14);
-    }
+    const BF=[1318,1568];
+    const nb=level>=2?12:(level>=1?6:3);
+    const gap=level>=2?0.1:(level>=1?0.14:0.2);
+    if(level>=2)noise(0,0.18,0.45,300,0.7);
+    for(let i=0;i<nb;i++)bell(BF[i%2]*(level>=2&&i>=6?1.26:1),0.04+i*gap,0.22,1.0);
+    const nc=level>=2?55:(level>=1?22:8);
+    const span=level>=2?3.2:(level>=1?1.8:1.0);
+    coinRain(nc,span,0.12);
   },
   lose(){
-    tone(300,0,0.22,'triangle',0.25,200);
-    tone(220,0.2,0.34,'triangle',0.25,120);
+    tone(210,0,0.28,'sine',0.35,85);
+    noise(0,0.05,0.2,400,0.8);
   },
   scatter(){
-    [880,1175,1568,2093].forEach((f,i)=>tone(f,i*0.1,0.4,'triangle',0.2));
+    [1568,2093,2637].forEach((f,i)=>bell(f,i*0.12,0.2,1.2));
+    coinRain(6,0.6,0.3);
   },
   bonus(){
     [[392,0],[523,0.14],[659,0.28],[784,0.42],[1047,0.62]].forEach(p=>{
-      tone(p[0],p[1],0.3,'square',0.16);
+      tone(p[0],p[1],0.3,'square',0.12);
       tone(p[0]/2,p[1],0.3,'triangle',0.2);
     });
-    [523,659,784,1047].forEach(f=>tone(f,0.95,1.1,'sawtooth',0.08));
-    snd.coins(10);
+    [523,659,784,1047].forEach(f=>tone(f,0.95,1.1,'sawtooth',0.07));
+    for(let i=0;i<8;i++)bell(i%2?1568:1318,0.9+i*0.12,0.2,1.0);
+    coinRain(28,2.0,1.0);
   },
   bonusEnd(){
-    [784,988,1175,1568].forEach((f,i)=>tone(f,i*0.12,0.3,'triangle',0.25));
-    [523,659,784,1047].forEach(f=>tone(f,0.55,1.0,'sawtooth',0.08));
-    snd.coins(12);
+    for(let i=0;i<10;i++)bell(i%2?1568:1318,i*0.11,0.22,1.0);
+    [523,659,784,1047].forEach(f=>tone(f,0.5,1.0,'sawtooth',0.07));
+    coinRain(40,2.6,0.2);
   }
 };
