@@ -16,6 +16,8 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 
+const PROFILE_V=4;
+
 const ERR={
   'auth/invalid-email':'Неверный адрес почты',
   'auth/missing-password':'Введите пароль',
@@ -28,6 +30,26 @@ const ERR={
   'auth/network-request-failed':'Нет связи с сервером',
   'auth/operation-not-allowed':'Вход по почте не включён в Firebase'
 };
+
+const LC='aa:ET,ab:GE,ae:IR,af:ZA,ak:GH,am:ET,an:ES,ar:SA,as:IN,av:RU,ay:BO,az:AZ,ba:RU,be:BY,bg:BG,bh:IN,bi:VU,bm:ML,bn:BD,bo:CN,br:FR,bs:BA,ca:ES,ce:RU,ch:GU,co:FR,cr:CA,cs:CZ,cu:RU,cv:RU,cy:GB,da:DK,de:DE,dv:MV,dz:BT,ee:GH,el:GR,en:GB,eo:,es:ES,et:EE,eu:ES,fa:IR,ff:SN,fi:FI,fj:FJ,fo:FO,fr:FR,fy:NL,ga:IE,gd:GB,gl:ES,gn:PY,gu:IN,gv:IM,ha:NG,he:IL,hi:IN,ho:PG,hr:HR,ht:HT,hu:HU,hy:AM,hz:NA,ia:,id:ID,ie:,ig:NG,ii:CN,ik:US,io:,is:IS,it:IT,iu:CA,ja:JP,jv:ID,ka:GE,kg:CD,ki:KE,kj:AO,kk:KZ,kl:GL,km:KH,kn:IN,ko:KR,kr:NG,ks:IN,ku:IQ,kv:RU,kw:GB,ky:KG,la:VA,lb:LU,lg:UG,li:NL,ln:CD,lo:LA,lt:LT,lu:CD,lv:LV,mg:MG,mh:MH,mi:NZ,mk:MK,ml:IN,mn:MN,mr:IN,ms:MY,mt:MT,my:MM,na:NR,nb:NO,nd:ZW,ne:NP,ng:NA,nl:NL,nn:NO,no:NO,nr:ZA,nv:US,ny:MW,oc:FR,oj:CA,om:ET,or:IN,os:RU,pa:IN,pi:IN,pl:PL,ps:AF,pt:PT,qu:PE,rm:CH,rn:BI,ro:RO,ru:RU,rw:RW,sa:IN,sc:IT,sd:PK,se:NO,sg:CF,si:LK,sk:SK,sl:SI,sm:WS,sn:ZW,so:SO,sq:AL,sr:RS,ss:SZ,st:LS,su:ID,sv:SE,sw:TZ,ta:IN,te:IN,tg:TJ,th:TH,ti:ER,tk:TM,tl:PH,tn:BW,to:TO,tr:TR,ts:ZA,tt:RU,tw:GH,ty:PF,ug:CN,uk:UA,ur:PK,uz:UZ,ve:ZA,vi:VN,vo:,wa:BE,wo:SN,xh:ZA,yi:IL,yo:NG,za:CN,zh:CN,zu:ZA';
+const flagOf=cc=>cc?String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0))):'🌍';
+const norm=s=>(s||'').toLowerCase().replace(/ё/g,'е');
+let LANGS=null;
+function langs(){
+  if(LANGS)return LANGS;
+  let dn=null;
+  try{dn=new Intl.DisplayNames(['ru'],{type:'language'})}catch(e){}
+  LANGS=LC.split(',').map(s=>{
+    const a=s.split(':'),code=a[0],cc=a[1]||'';
+    let name=code,nat=code;
+    try{if(dn)name=dn.of(code)||code}catch(e){}
+    try{nat=new Intl.DisplayNames([code],{type:'language'}).of(code)||name}catch(e){nat=name}
+    name=name.charAt(0).toUpperCase()+name.slice(1);
+    return {code,cc,name,nat,flag:flagOf(cc),key:norm(name+' '+nat+' '+code)};
+  }).sort((x,y)=>x.name.localeCompare(y.name,'ru'));
+  return LANGS;
+}
+const langByCode=c=>langs().find(l=>l.code===c)||null;
 
 function waitUser(){
   return new Promise(res=>{
@@ -61,8 +83,27 @@ function hideLoader(){
   setTimeout(()=>{l.style.display='none'},500);
 }
 
+function ensureRegFields(){
+  if($('age'))return;
+  const err=$('err');
+  const par=err.parentNode;
+  const mk=t=>{const l=document.createElement('label');l.textContent=t;return l};
+  const age=document.createElement('input');
+  age.id='age';age.type='number';age.inputMode='numeric';age.min='10';age.max='99';age.placeholder='Например, 25';
+  const lang=document.createElement('input');
+  lang.id='lang';lang.type='text';lang.placeholder='Найди свой язык…';lang.autocomplete='off';
+  const list=document.createElement('div');
+  list.id='llist';
+  par.insertBefore(mk('Возраст'),err);
+  par.insertBefore(age,err);
+  par.insertBefore(mk('Язык'),err);
+  par.insertBefore(lang,err);
+  par.insertBefore(list,err);
+}
+
 function showRegistration(prev){
   return new Promise(res=>{
+    ensureRegFields();
     const box=$('reg');
     box.style.display='flex';
     const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
@@ -73,11 +114,40 @@ function showRegistration(prev){
     const sync=()=>gb.forEach(x=>x.classList.toggle('on',x.dataset.g===gender));
     gb.forEach(b=>b.onclick=()=>{gender=b.dataset.g;sync()});
     sync();
+    const age=$('age'),lang=$('lang'),list=$('llist');
+    age.value=(prev&&prev.age)||'';
+    let code=(prev&&prev.lang)||null;
+    const cur=code?langByCode(code):null;
+    lang.value=cur?cur.flag+' '+cur.name:'';
+    const render=q=>{
+      const n=norm(q.trim());
+      const items=langs().filter(l=>!n||l.key.indexOf(n)>=0).slice(0,80);
+      list.innerHTML='';
+      items.forEach(l=>{
+        const d=document.createElement('div');
+        d.textContent=l.flag+'  '+l.name+(l.nat&&l.nat!==l.name?' · '+l.nat:'');
+        d.onclick=()=>{
+          code=l.code;
+          lang.value=l.flag+' '+l.name;
+          list.style.display='none';
+          lang.blur();
+        };
+        list.appendChild(d);
+      });
+      list.style.display=items.length?'block':'none';
+    };
+    lang.onfocus=()=>{lang.select();render('')};
+    lang.oninput=()=>{code=null;render(lang.value)};
     $('go').onclick=()=>{
       const name=nick.value.trim();
+      const a=parseInt(age.value,10);
       if(name.length<2||name.length>16){$('err').textContent='Ник от 2 до 16 символов';return}
+      if(!(a>=10&&a<=99)){$('err').textContent='Возраст от 10 до 99';return}
+      if(!code){$('err').textContent='Выбери язык из списка';return}
+      $('err').textContent='';
       box.style.display='none';
-      res({name,gender});
+      list.style.display='none';
+      res({name,gender,age:a,lang:code});
     };
   });
 }
@@ -113,6 +183,7 @@ const FOCUS=new THREE.Vector3(0.2,0.2,1.6);
 async function createHero(scene,prev){
   await loadLists();
   let name=prev&&prev.name,gender=prev&&prev.gender||'m';
+  let age=prev&&prev.age||null,lang=prev&&prev.lang||null;
   let head=-1,outfit=-1;
   let step=0;
   let cur=null,token=0;
@@ -127,8 +198,10 @@ async function createHero(scene,prev){
   };
   while(true){
     if(step===0){
-      const r=await showRegistration(name?{name,gender}:prev);
+      const r=await showRegistration(name?{name,gender,age,lang}:prev);
       name=r.name;
+      age=r.age;
+      lang=r.lang;
       if(r.gender!==gender){head=-1;outfit=-1}
       gender=r.gender;
       head=HEADS[gender].length?0:-1;
@@ -152,7 +225,7 @@ async function createHero(scene,prev){
   token++;
   if(cur)scene.remove(cur);
   if(window.game)window.game.focus(null);
-  return {name,gender,head,outfit,v:3,created:(prev&&prev.created)||Date.now()};
+  return {name,gender,age,lang,head,outfit,v:PROFILE_V,created:(prev&&prev.created)||Date.now()};
 }
 
 async function loadProfile(user){
@@ -162,7 +235,7 @@ async function loadProfile(user){
 
 function openProfile(p,H){
   const o=document.createElement('div');
-  o.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(6,9,28,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px';
+  o.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(6,9,28,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px';
   const x=document.createElement('button');
   x.textContent='\u2715';
   x.style.cssText='position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.25);background:rgba(20,26,64,0.85);color:#fff;font-size:20px;padding:0';
@@ -179,9 +252,31 @@ function openProfile(p,H){
   const nm=document.createElement('div');
   nm.textContent=p.name;
   nm.style.cssText='color:#fff;font:700 28px sans-serif;text-align:center;padding:0 20px;word-break:break-word';
+  const info=document.createElement('div');
+  info.style.cssText='display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px';
+  if(p.age){
+    const a=document.createElement('div');
+    a.textContent='Возраст: '+p.age;
+    a.style.cssText='color:#cfd8ff;font:500 18px sans-serif';
+    info.appendChild(a);
+  }
+  const L=p.lang?langByCode(p.lang):null;
+  if(L){
+    const b=document.createElement('div');
+    b.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 18px;border-radius:22px;border:1px solid rgba(110,185,255,0.9);background:rgba(20,30,80,0.7);box-shadow:0 0 16px rgba(110,185,255,0.45)';
+    const f=document.createElement('span');
+    f.textContent=L.flag;
+    f.style.cssText='font-size:30px;line-height:1;filter:drop-shadow(0 0 8px rgba(110,185,255,0.95))';
+    const t=document.createElement('span');
+    t.textContent=L.name;
+    t.style.cssText='color:#fff;font:600 18px sans-serif';
+    b.appendChild(f);
+    b.appendChild(t);
+    info.appendChild(b);
+  }
   const lo=document.createElement('button');
-  lo.textContent='\u0412\u044b\u0439\u0442\u0438';
-  lo.style.cssText='margin-top:30px;padding:12px 34px;border-radius:14px;border:1px solid rgba(255,255,255,0.25);background:rgba(40,50,110,0.9);color:#fff;font:600 17px sans-serif';
+  lo.textContent='Выйти';
+  lo.style.cssText='margin-top:22px;padding:12px 34px;border-radius:14px;border:1px solid rgba(255,255,255,0.25);background:rgba(40,50,110,0.9);color:#fff;font:600 17px sans-serif';
   const close=()=>{if(o.parentNode)o.parentNode.removeChild(o)};
   x.onclick=close;
   o.addEventListener('click',e=>{if(e.target===o)close()});
@@ -189,6 +284,7 @@ function openProfile(p,H){
   o.appendChild(x);
   o.appendChild(c);
   o.appendChild(nm);
+  o.appendChild(info);
   o.appendChild(lo);
   document.body.appendChild(o);
 }
@@ -211,7 +307,7 @@ export async function boot(scene){
     user=await showAuth();
     p=await loadProfile(user);
   }
-  const need=!p||p.v!==3;
+  const need=!p||p.v!==PROFILE_V;
   if(need){
     p=await createHero(scene,p);
     p.uid=user.uid;
