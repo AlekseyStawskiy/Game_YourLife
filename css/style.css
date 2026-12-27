@@ -43,9 +43,11 @@ canvas{display:block}
 #pback{flex:1;background:#1c2a5a;color:#fff}
 #pnext{flex:2;background:#66b3ff;color:#0a0f1e}
 
-#hud{display:none;position:fixed;left:12px;top:12px;z-index:20;padding:6px 12px 6px 6px;border-radius:24px;background:rgba(21,27,58,.8);font-size:15px;align-items:center;gap:10px}
-#hud img{width:32px;height:32px;border-radius:50%;object-fit:cover}
-#hud button{border:0;border-radius:8px;padding:4px 10px;background:#2c3670;color:#fff;font-size:13px}
+#hud{display:none;position:fixed;left:14px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:20;flex-direction:column;align-items:center;gap:5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#hud img,#hud .hb{width:58px;height:58px;border-radius:50%;object-fit:cover;box-sizing:border-box;border:2px solid rgba(110,185,255,.95);background:#1c2040;box-shadow:0 0 14px rgba(110,185,255,.75),0 4px 12px rgba(0,0,0,.55);transition:transform .15s}
+#hud .hb{display:flex;align-items:center;justify-content:center;font:700 24px sans-serif;color:#fff}
+#hud:active img,#hud:active .hb{transform:scale(.92)}
+#hudcap{font-size:12px;font-weight:700;letter-spacing:.3px;color:#fff;text-shadow:0 1px 4px #000,0 0 8px rgba(110,185,255,.85)}
 #auth{display:none;position:fixed;inset:0;z-index:45;background:rgba(10,15,30,.92);align-items:center;justify-content:center}
 #email,#pass{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2c3670;background:#0a0f1e;color:#fff;font-size:16px;-webkit-user-select:text;user-select:text}
 #auth button{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:700;margin-top:14px}

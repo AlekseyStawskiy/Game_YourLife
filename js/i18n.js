@@ -5,6 +5,7 @@ const {$}=await import('./util.js?v='+V);
 export const IDX={ru:0,en:1,uk:2,de:3,es:4};
 let UI='ru';
 const TR={};
+const TRK='yl_tr2_';
 export const getUI=()=>UI;
 
 export const store={
@@ -23,6 +24,7 @@ export const DICT={
   lg:'Вход в аккаунт…|Signing in…|Вхід в акаунт…|Anmeldung…|Iniciando sesión…',
   lh:'Загрузка героя…|Loading hero…|Завантаження героя…|Held wird geladen…|Cargando héroe…',
   rd:'Готово|Done|Готово|Fertig|Listo',
+  profile:'Профиль|Profile|Профіль|Profil|Perfil',
   login_t:'Вход|Sign in|Вхід|Anmelden|Iniciar sesión',
   email:'Почта|Email|Пошта|E-Mail|Correo',
   pass:'Пароль|Password|Пароль|Passwort|Contraseña',
@@ -85,7 +87,7 @@ async function gtr(text,code){
 export async function loadTr(code){
   if(IDX[code]!==undefined||TR[code])return;
   try{
-    const c=localStorage.getItem('yl_tr_'+code);
+    const c=localStorage.getItem(TRK+code);
     if(c){TR[code]=JSON.parse(c);return}
   }catch(e){}
   const keys=Object.keys(DICT),out={};
@@ -96,7 +98,7 @@ export async function loadTr(code){
   }
   TR[code]=out;
   if(Object.keys(out).length>keys.length*0.8){
-    try{localStorage.setItem('yl_tr_'+code,JSON.stringify(out))}catch(e){}
+    try{localStorage.setItem(TRK+code,JSON.stringify(out))}catch(e){}
   }
 }
 
@@ -117,6 +119,7 @@ export function applyStatic(){
   s('[data-g="f"]',t('female'));
   s('#go',t('next'));
   s('#pback',t('back'));
+  s('#hudcap',t('profile'));
   s('#lb_birth',t('birth'));
   s('#lb_country',t('country'));
   s('#lb_ui',t('ui_lang'));

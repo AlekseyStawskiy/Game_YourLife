@@ -60,22 +60,25 @@ export async function boot(scene){
   const avatar=avatarURL(H);
   const hud=$('hud');
   hud.innerHTML='';
+  let av;
   if(avatar){
-    const im=document.createElement('img');
-    im.src=avatar;
-    im.style.cursor='pointer';
-    im.onclick=()=>openProfile(p,H);
-    hud.appendChild(im);
+    av=document.createElement('img');
+    av.src=avatar;
+    av.alt='';
   }else{
-    const ph=document.createElement('div');
-    ph.textContent=(p.name||'?').slice(0,1).toUpperCase();
-    ph.style.cssText='width:46px;height:46px;border-radius:50%;background:#2a3070;color:#fff;font:700 22px sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer';
-    ph.onclick=()=>openProfile(p,H);
-    hud.appendChild(ph);
+    av=document.createElement('div');
+    av.className='hb';
+    av.textContent=(p.name||'?').slice(0,1).toUpperCase();
   }
+  hud.appendChild(av);
+  const cap=document.createElement('div');
+  cap.id='hudcap';
+  cap.textContent=t('profile');
+  hud.appendChild(cap);
   const n=document.createElement('span');
   n.textContent=p.name;
   n.style.display='none';
   hud.appendChild(n);
+  hud.onclick=()=>openProfile(p,H);
   hud.style.display='flex';
 }
