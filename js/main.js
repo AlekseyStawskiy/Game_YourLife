@@ -81,9 +81,31 @@ function remoteSet(id,name,x,z){
   g.scale.setScalar(HERO_SCALE);
   g.position.set(x,0.06,z);
   scene.add(g);
-  const r={id,g,path:[]};
+  const r={id,g,path:[],body,head,sh,tag:tg,bm:null,facing:1};
   remotes.set(id,r);
   return r;
+}
+function remoteSkin(id,cut){
+  const r=remotes.get(id);
+  if(!r||!cut)return;
+  const t=new THREE.CanvasTexture(cut);
+  t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=4;
+  const ar=cut.width/cut.height;
+  const h=2.1*1.18,w=2.1*ar;
+  const m=new THREE.Mesh(makeGeo(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:0.3,side:THREE.DoubleSide,color:0xe6e6f0}));
+  m.rotation.order='YXZ';
+  if(r.bm){
+    r.g.remove(r.bm);
+    disposeObj(r.bm);
+  }
+  r.bm=m;
+  r.facing=1;
+  r.g.add(m);
+  r.body.visible=false;
+  r.head.visible=false;
+  r.tag.position.y=2.62;
+  r.sh.scale.set(Math.max(0.55,w*0.5),0.4,1);
 }
 function remoteMove(id,pts){
   const r=remotes.get(id);
@@ -399,6 +421,7 @@ window.game={
   getLocation:()=>cur?cur.id:null,
   getPos:()=>hero?[hero.position.x,hero.position.z]:null,
   remoteSet,
+  remoteSkin,
   remoteMove,
   remoteDel,
   remoteClear,
@@ -459,10 +482,23 @@ function loop(){
     }
   }
   remotes.forEach(r=>{
+    if(r.bm)r.bm.rotation.y=Math.atan2(Math.cos(ang),Math.sin(ang));
     if(!r.path.length)return;
     const t=r.path[0];
     const dx=t[0]-r.g.position.x,dz=t[1]-r.g.position.z;
     const dist=Math.hypot(dx,dz),step=SPEED*dt;
+    if(r.bm){
+      const sxs=dx*Math.sin(ang)-dz*Math.cos(ang);
+      if(Math.abs(sxs)>0.02){
+        const f=sxs>0?1:-1;
+        if(f!==r.facing){
+          r.facing=f;
+          const tx=r.bm.material.map;
+          tx.repeat.x=f;
+          tx.offset.x=f>0?0:1;
+        }
+      }
+    }
     if(dist<=step){
       r.g.position.x=t[0];
       r.g.position.z=t[1];

@@ -126,6 +126,7 @@ export async function boot(scene){
   const avatar=avatarURL(H);
 
   publishProfile(p).catch(()=>{});
+  window.__me=p;
 
   const showOwn=async()=>{
     let n=null;
