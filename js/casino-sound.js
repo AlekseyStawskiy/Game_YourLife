@@ -146,6 +146,29 @@ export const snd={
     noise(0,0.06,0.3,4000,0.8);
     tone(300,0.03,0.04,'triangle',0.1);
   },
+  rattle(){
+    const a=ac();
+    if(!a||muted)return {stop(){}};
+    bufs(a);
+    let on=true;
+    const loop=()=>{
+      if(!on)return;
+      click(0.22);
+      if(Math.random()<0.5)click(0.15);
+      if(Math.random()<0.35)noise(0,0.03,0.18,1500+Math.random()*2500,2);
+      setTimeout(loop,28+Math.random()*30);
+    };
+    loop();
+    return {stop(){on=false}};
+  },
+  diceHit(v){
+    tone(190,0,0.12,'sine',0.35*v,70);
+    noise(0,0.05,0.4*v,1100,0.8);
+    tone(2200,0,0.03,'square',0.04*v);
+  },
+  roll(){
+    noise(0,0.9,0.15,500,0.6);
+  },
   push(){
     bell(1318,0,0.2,0.8);
     bell(1318,0.2,0.15,0.8);
