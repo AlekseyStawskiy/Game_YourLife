@@ -126,6 +126,7 @@ function makeTag(name){
 
 function setHero(g){
   hero=g;
+  g.children.forEach(o=>{if(o.isMesh)o.visible=false});
   spr=g.children.find(o=>o.isSprite)||null;
   if(spr&&spr.material.map){
     const w=spr.scale.x,h=spr.scale.y*1.18;
@@ -288,7 +289,7 @@ function loop(){
   }
   if(hero&&cur&&cur.checkpoint){
     const d=Math.hypot(hero.position.x-cur.checkpoint.x,hero.position.z-cur.checkpoint.z);
-    if(d<0.5){
+    if(d<0.5&&path.length===0){
       if(!inCp){
         inCp=true;
         if(window.game&&window.game.onCheckpoint)window.game.onCheckpoint(cur.id);
