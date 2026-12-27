@@ -234,6 +234,46 @@ function findPath(sx,sz,gx,gz){
   return out;
 }
 
+function makeTag(name){
+  const fs=46,pad=34,H=96;
+  const c=document.createElement('canvas');
+  const g=c.getContext('2d');
+  g.font='700 '+fs+'px sans-serif';
+  const tw=Math.ceil(g.measureText(name).width);
+  c.width=Math.max(180,tw+pad*2);
+  c.height=H;
+  g.font='700 '+fs+'px sans-serif';
+  g.textAlign='center';
+  g.textBaseline='middle';
+  const r=H/2-4;
+  g.beginPath();
+  g.moveTo(4+r,4);
+  g.lineTo(c.width-4-r,4);
+  g.arc(c.width-4-r,H/2,r,-Math.PI/2,Math.PI/2);
+  g.lineTo(4+r,H-4);
+  g.arc(4+r,H/2,r,Math.PI/2,Math.PI*1.5);
+  g.closePath();
+  g.fillStyle='rgba(12,18,52,0.74)';
+  g.fill();
+  g.lineWidth=3;
+  g.strokeStyle='rgba(110,185,255,0.9)';
+  g.shadowColor='rgba(110,185,255,0.9)';
+  g.shadowBlur=10;
+  g.stroke();
+  g.shadowBlur=8;
+  g.fillStyle='#ffffff';
+  g.fillText(name,c.width/2,H/2+2);
+  const t=new THREE.CanvasTexture(c);
+  t.colorSpace=THREE.SRGBColorSpace;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false}));
+  s.center.set(0.5,0);
+  const hh=0.3;
+  s.scale.set(hh*c.width/H,hh,1);
+  s.position.y=2.62;
+  s.renderOrder=20;
+  return s;
+}
+
 let hero=null,spr=null,bm=null,path=[],walkT=0,facing=1;
 function setHero(g){
   hero=g;
@@ -248,6 +288,8 @@ function setHero(g){
     g.add(bm);
     spr.visible=false;
   }
+  const nm=document.querySelector('#hud span');
+  if(nm&&nm.textContent)g.add(makeTag(nm.textContent));
   g.scale.setScalar(HERO_SCALE);
 }
 function setFacing(f){
