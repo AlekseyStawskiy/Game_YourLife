@@ -3,7 +3,7 @@ const {t}=await import('./i18n.js?v='+V);
 const {sheet,BTN}=await import('./util.js?v='+V);
 const {startShift,finishShift,getWallet}=await import('./economy.js?v='+V);
 
-const N=13,FIRST=2,SPACING=10;
+const N=20,FIRST=2,GAP=3,MIN_SEC=123;
 const MID=['patty','cheese','tomato','lettuce','onion','pickle'];
 const ICON={bun_b:'🍞',bun_t:'🍞',patty:'🥩',cheese:'🧀',tomato:'🍅',lettuce:'🥬',onion:'🧅',pickle:'🥒'};
 const SPEC={
@@ -74,7 +74,8 @@ export function openShiftMenu(onDone){
 function run(onDone){
   active=true;
   const t0=performance.now();
-  let done=0,idx=0,order=null,stack=[],busy=false,over=false;
+  const now_=()=>(performance.now()-t0)/1000;
+  let done=0,nextAt=FIRST,order=null,stack=[],busy=false,over=false;
 
   const o=el('div','position:fixed;left:0;top:0;right:0;bottom:0;z-index:65;display:flex;flex-direction:column;background:linear-gradient(#17120f,#2b1e15 55%,#4a3220);font-family:sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none');
 
@@ -97,7 +98,6 @@ function run(onDone){
   mid.appendChild(band);mid.appendChild(msg);mid.appendChild(plate);mid.appendChild(stackBox);mid.appendChild(sample);
 
   const tray=el('div','display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 10px calc(env(safe-area-inset-bottom,0px) + 16px);background:#3a2819;border-top:4px solid #a8743f');
-  const btns={};
   TRAY.forEach(id=>{
     const b=el('button','position:relative;height:62px;border-radius:12px;border:2px solid #7a5230;background:#2a1d14;padding:0;overflow:hidden');
     const inner=el('div','position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(0.44);transform-origin:center');
@@ -105,7 +105,6 @@ function run(onDone){
     b.appendChild(inner);
     b.appendChild(el('span','position:absolute;left:4px;top:2px;font-size:13px',ICON[id]));
     b.onclick=()=>press(id,b);
-    btns[id]=b;
     tray.appendChild(b);
   });
 
@@ -148,19 +147,19 @@ function run(onDone){
       stack=[];order=null;busy=false;
       renderStack();renderSample();
       msg.textContent=t('waiting');
+      nextAt=now_()+GAP;
       if(done>=N)finish();
     },500);
   }
   function tick(){
     if(over)return;
-    const el_=(performance.now()-t0)/1000;
-    timeEl.textContent=fmt(el_);
-    if(el_<=180){payEl.textContent='$100';payEl.style.background='#1d6b3a'}
-    else if(el_<=300){payEl.textContent='$70';payEl.style.background='#8a6a12'}
+    const s=now_();
+    timeEl.textContent=fmt(s);
+    if(s<=180){payEl.textContent='$100';payEl.style.background='#1d6b3a'}
+    else if(s<=300){payEl.textContent='$70';payEl.style.background='#8a6a12'}
     else{payEl.textContent='$40';payEl.style.background='#8a2222'}
-    if(!order&&!busy&&done<N&&idx<N&&el_>=FIRST+idx*SPACING){
+    if(!order&&!busy&&done<N&&s>=nextAt){
       order={recipe:recipe()};
-      idx++;
       stack=[];
       renderStack();renderSample();
       msg.textContent='';
@@ -201,6 +200,8 @@ function run(onDone){
     const ok=el('button','margin-top:6px;padding:13px 40px;border:0;border-radius:12px;background:#66b3ff;color:#0a0f1e;font:700 17px sans-serif;display:none',t('rd'));
     card.appendChild(info);card.appendChild(sub);card.appendChild(ok);
     mid.appendChild(card);
+    const left=MIN_SEC-now_();
+    if(left>0)await new Promise(r=>setTimeout(r,left*1000));
     const before=getWallet().level;
     const r=await finishShift();
     if(r.ok){
