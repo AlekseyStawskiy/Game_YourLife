@@ -17,6 +17,7 @@ const {openDesktop}=await import('./desktop.js?v='+V);
 const {openInventory,applyWorn,wornLook}=await import('./inventory.js?v='+V);
 const {openFun}=await import('./entertainment.js?v='+V);
 const {openCasino}=await import('./casino-games.js?v='+V);
+const {openFriends,publishProfile,countFriends}=await import('./friends.js?v='+V);
 
 const P=(a,txt)=>{if(window.__p)window.__p(a,txt)};
 
@@ -123,6 +124,14 @@ export async function boot(scene){
   if(wl)H=wl;
   const avatar=avatarURL(H);
 
+  publishProfile(p).catch(()=>{});
+
+  const showOwn=async()=>{
+    let n=null;
+    try{n=await countFriends()}catch(e){}
+    openProfile(p,H,{friends:n,onFriends:()=>openFriends(p)});
+  };
+
   if(window.game){
     window.game.gender=p.gender;
     window.game.onHeroReady=()=>applyWorn(p);
@@ -136,7 +145,7 @@ export async function boot(scene){
       if(loc==='restaurant')openShiftMenu(away);
       else if(loc==='garden')openGardenMenu(away);
       else if(loc==='casino')openCasino(cpId,away);
-      else if(HOME_LOCS.indexOf(loc)>=0)openDesktop({name:p.name,email:user.email||'',onProfile:()=>openProfile(p,H),onClose:away});
+      else if(HOME_LOCS.indexOf(loc)>=0)openDesktop({name:p.name,email:user.email||'',onProfile:showOwn,onClose:away});
     };
   }
 
@@ -150,7 +159,7 @@ export async function boot(scene){
     H=l;
     setAvatar(avatarURL(l));
   };
-  buildHud({p,avatar,onProfile:()=>openProfile(p,H),onMap:openLobby,onInv:()=>openInventory(p,onLook)});
+  buildHud({p,avatar,onProfile:showOwn,onMap:openLobby,onInv:()=>openInventory(p,onLook),onFriends:()=>openFriends(p)});
   openLobby();
   if(held)hideLoader();
 }

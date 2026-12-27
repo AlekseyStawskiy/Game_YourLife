@@ -5,15 +5,20 @@ const {countries,countryBy}=await import('./countries.js?v='+V);
 const {langs}=await import('./languages.js?v='+V);
 const {saveProfile,doSignOut}=await import('./auth.js?v='+V);
 
+const FR_T={ru:'Друзья',en:'Friends',uk:'Друзі'};
+const ADD_T={ru:'Добавить в друзья',en:'Add friend',uk:'Додати в друзі'};
+const ISF_T={ru:'В друзьях ✓',en:'Friends ✓',uk:'У друзях ✓'};
+
 let profEl=null;
 export function closeProfile(){
   if(profEl&&profEl.parentNode)profEl.parentNode.removeChild(profEl);
   profEl=null;
 }
 
-export function openProfile(p,H){
+export function openProfile(p,H,opts){
+  const O=opts||{};
   closeProfile();
-  const reopen=()=>openProfile(p,H);
+  const reopen=()=>openProfile(p,H,O);
   const o=document.createElement('div');
   profEl=o;
   o.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(6,9,28,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:sans-serif';
@@ -83,7 +88,7 @@ export function openProfile(p,H){
 
   const C=p.country?countryBy(getUI(),p.country):null;
   if(C){
-    const b=pill(false,()=>{
+    const onC=()=>{
       const sh=sheet(t('chg_country'));
       const inp=document.createElement('input');
       inp.type='text';inp.autocomplete='off';inp.placeholder=t('s_country');
@@ -98,11 +103,44 @@ export function openProfile(p,H){
         sh.close();
         reopen();
       },null,true);
-    });
+    };
+    const b=pill(false,O.other?null:onC);
+    if(O.other)b.style.cursor='default';
     b.appendChild(span(C.flag,'font-size:30px;line-height:1;filter:drop-shadow(0 0 8px rgba(110,185,255,0.95))'));
     b.appendChild(span(C.name,TXT));
-    b.appendChild(span('\u270E',EDIT));
+    if(!O.other)b.appendChild(span('\u270E',EDIT));
     info.appendChild(b);
+  }
+
+  const lg=getUI();
+  if(!O.other&&O.onFriends){
+    const fb=pill(false,O.onFriends);
+    fb.appendChild(span('👥',"font-size:24px;line-height:1"));
+    fb.appendChild(span((FR_T[lg]||FR_T.en)+': '+(O.friends===null||O.friends===undefined?'-':O.friends),TXT));
+    info.appendChild(fb);
+  }
+  if(O.other&&O.onAdd){
+    const ab=document.createElement('button');
+    const done=()=>{
+      ab.textContent=ISF_T[lg]||ISF_T.en;
+      ab.disabled=true;
+      ab.style.background='rgba(110,185,255,0.25)';
+      ab.style.color='#cfd8ff';
+    };
+    ab.textContent=ADD_T[lg]||ADD_T.en;
+    ab.style.cssText='padding:13px 26px;border:0;border-radius:14px;background:#66b3ff;color:#0a0f1e;font:700 17px sans-serif';
+    if(O.isFriend)done();
+    ab.onclick=async()=>{
+      ab.disabled=true;
+      try{
+        await O.onAdd();
+        O.isFriend=true;
+        done();
+      }catch(e){
+        ab.disabled=false;
+      }
+    };
+    info.appendChild(ab);
   }
 
   const gear=document.createElement('button');
@@ -146,7 +184,7 @@ export function openProfile(p,H){
   o.appendChild(c);
   o.appendChild(nm);
   o.appendChild(info);
-  o.appendChild(gear);
+  if(!O.other)o.appendChild(gear);
   document.body.appendChild(o);
 }
 

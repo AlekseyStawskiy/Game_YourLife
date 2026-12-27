@@ -5,6 +5,7 @@ const {$}=await import('./util.js?v='+V);
 const CAP='font-size:12px;font-weight:700;letter-spacing:.3px;color:#fff;text-shadow:0 1px 4px #000,0 0 8px rgba(110,185,255,.85)';
 const GRP='display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer';
 const INV={ru:'Инвентарь',en:'Inventory',uk:'Інвентар',de:'Inventar',es:'Inventario'};
+const FRN={ru:'Друзья',en:'Friends',uk:'Друзі',de:'Freunde',es:'Amigos'};
 
 let W={usd:0};
 const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
@@ -39,7 +40,7 @@ export function setAvatar(url){
   if(a&&a.tagName==='IMG'&&url)a.src=url;
 }
 
-export function buildHud({p,avatar,onProfile,onMap,onInv}){
+export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends}){
   const hud=$('hud');
   hud.innerHTML='';
   hud.style.gap='14px';
@@ -95,6 +96,22 @@ export function buildHud({p,avatar,onProfile,onMap,onInv}){
     iv.appendChild(icap);
     iv.onclick=onInv;
     hud.appendChild(iv);
+  }
+
+  if(onFriends){
+    const fr=document.createElement('div');
+    fr.style.cssText=GRP;
+    const fb=document.createElement('div');
+    fb.className='hb';
+    fb.style.fontSize='28px';
+    fb.textContent='👥';
+    const fcap=document.createElement('div');
+    fcap.style.cssText=CAP;
+    fcap.textContent=FRN[getUI()]||FRN.en;
+    fr.appendChild(fb);
+    fr.appendChild(fcap);
+    fr.onclick=onFriends;
+    hud.appendChild(fr);
   }
 
   const n=document.createElement('span');
