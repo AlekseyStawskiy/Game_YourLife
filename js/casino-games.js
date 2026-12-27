@@ -4,8 +4,8 @@ const {getWallet,ensureWallet}=await import('./economy.js?v='+V);
 const {casinoCall,MINBET,MAXBET}=await import('./casino-server.js?v='+V);
 
 const L={
-  ru:{bet:'Ставка',spin:'Крутить',roll:'Бросить',deal:'Раздать',hit:'Ещё',stand:'Хватит',dbl:'Удвоить',win:'Выигрыш',lose:'Не повезло',push:'Ничья',nochips:'Не хватает $',note:'Игра на ваши игровые $. Ставка от $50 до $1 000 000. Результат определяет сервер.',err:'Нет связи с сервером, ставка не принята. Попробуйте ещё раз',betrange:'Ставка от $50 до $1 000 000',pair:'пара = ставка назад',red:'Красное',black:'Чёрное',even:'Чёт',odd:'Нечёт',pickbet:'Выберите ставку на столе',less:'Меньше 7',seven:'Ровно 7',more:'Больше 7',bj:'Блэкджек!',bust:'Перебор',dealer:'Дилер',you:'Вы',spinwheel:'Крутить колесо',g_slots:'Слоты',g_blackjack:'Блэкджек',g_roulette:'Рулетка',g_dice:'Кости',g_wheel:'Колесо фортуны',pickside:'Выберите исход'},
-  en:{bet:'Bet',spin:'Spin',roll:'Roll',deal:'Deal',hit:'Hit',stand:'Stand',dbl:'Double',win:'You win',lose:'No luck',push:'Push',nochips:'Not enough $',note:'Playing with your in-game $. Bet from $50 to $1,000,000. The server decides the result.',err:'No connection to the server, bet not accepted. Try again',betrange:'Bet from $50 to $1,000,000',pair:'pair = bet back',red:'Red',black:'Black',even:'Even',odd:'Odd',pickbet:'Pick a bet on the table',less:'Under 7',seven:'Exactly 7',more:'Over 7',bj:'Blackjack!',bust:'Bust',dealer:'Dealer',you:'You',spinwheel:'Spin the wheel',g_slots:'Slots',g_blackjack:'Blackjack',g_roulette:'Roulette',g_dice:'Dice',g_wheel:'Wheel of Fortune',pickside:'Pick an outcome'}
+  ru:{bet:'Ставка',spin:'Крутить',roll:'Бросить',deal:'Раздать',hit:'Ещё',stand:'Хватит',dbl:'Удвоить',win:'Выигрыш',lose:'Не повезло',push:'Ничья',nochips:'Не хватает $',note:'Игра на ваши игровые $. Ставка от $50 до $1 000 000. Результат определяет сервер.',err:'Нет связи с сервером, ставка не принята. Попробуйте ещё раз',betrange:'Ставка от $50 до $1 000 000',pair:'пара = ставка назад',red:'Красное',black:'Чёрное',even:'Чёт',odd:'Нечёт',pickbet:'Выберите ставку на столе',less:'Меньше 7',seven:'Ровно 7',more:'Больше 7',bj:'Блэкджек!',bust:'Перебор',dealer:'Дилер',you:'Вы',spinwheel:'Крутить колесо',g_slots:'Слоты',g_blackjack:'Блэкджек',g_roulette:'Рулетка',g_dice:'Кости',g_wheel:'Колесо фортуны',pickside:'Выберите исход',undo:'Отмена',clr:'Очистить',rep:'Повторить',tot:'Всего',place:'Ставьте фишки на стол',noter:'Игра на ваши игровые $. На каждую позицию от $50 до $1 000 000, позиций сколько угодно. Результат определяет сервер.'},
+  en:{bet:'Bet',spin:'Spin',roll:'Roll',deal:'Deal',hit:'Hit',stand:'Stand',dbl:'Double',win:'You win',lose:'No luck',push:'Push',nochips:'Not enough $',note:'Playing with your in-game $. Bet from $50 to $1,000,000. The server decides the result.',err:'No connection to the server, bet not accepted. Try again',betrange:'Bet from $50 to $1,000,000',pair:'pair = bet back',red:'Red',black:'Black',even:'Even',odd:'Odd',pickbet:'Pick a bet on the table',less:'Under 7',seven:'Exactly 7',more:'Over 7',bj:'Blackjack!',bust:'Bust',dealer:'Dealer',you:'You',spinwheel:'Spin the wheel',g_slots:'Slots',g_blackjack:'Blackjack',g_roulette:'Roulette',g_dice:'Dice',g_wheel:'Wheel of Fortune',pickside:'Pick an outcome',undo:'Undo',clr:'Clear',rep:'Repeat',tot:'Total',place:'Place chips on the table',noter:'Playing with your in-game $. $50 to $1,000,000 on each spot, any number of spots. The server decides the result.'}
 };
 const tr=k=>{
   const d=L[getUI()]||L.en;
@@ -145,60 +145,270 @@ function gSlots(c){
 }
 
 function gRoulette(c){
+  const ORD=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+  const NP=ORD.length,SEG=360/NP;
   const RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
-  const colorOf=n=>n===0?'#1a9a4a':(RED.indexOf(n)>=0?'#c01818':'#111');
-  const OPTS=[
-    ['red',tr('red'),2],['black',tr('black'),2],['even',tr('even'),2],['odd',tr('odd'),2],
-    ['low','1–18',2],['high','19–36',2],['d1','1–12',3],['d2','13–24',3],['d3','25–36',3]
-  ];
-  let sel=null;
-  const btns=[];
-  const ball=el('div','width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 48px sans-serif;color:#fff;background:#1a9a4a;border:4px solid #ffd24a;box-shadow:0 0 24px rgba(255,210,74,0.5)','0');
-  const out=el('div','font:700 20px sans-serif;min-height:28px;text-align:center');
-  const info=el('div','font:600 14px sans-serif;color:#b9a8e8;text-align:center',tr('pickbet'));
-  const mark=()=>btns.forEach(b=>{
-    b.el.style.outline=b.sel===sel?'3px solid #ffd24a':'none';
-  });
-  const pickSel=(s,label)=>{
-    if(c.locked)return;
-    sel=s;
-    info.textContent=label+' · ×'+s.mult;
-    mark();
+  const colorOf=n=>n===0?'#1a9a4a':(RED.indexOf(n)>=0?'#c01818':'#161616');
+  const wins=(k,n)=>{
+    if(k.charAt(0)==='n')return Number(k.slice(1))===n;
+    if(k==='red')return RED.indexOf(n)>=0;
+    if(k==='black')return n>0&&RED.indexOf(n)<0;
+    if(k==='even')return n>0&&n%2===0;
+    if(k==='odd')return n%2===1;
+    if(k==='low')return n>=1&&n<=18;
+    if(k==='high')return n>=19;
+    if(k==='d1')return n>=1&&n<=12;
+    if(k==='d2')return n>=13&&n<=24;
+    return n>=25;
   };
-  const grid=el('div','display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px');
-  OPTS.forEach(o=>{
-    const s={key:o[0],mult:o[2]};
-    const b=el('button',BTN+(o[0]==='red'?';background:#a01414':(o[0]==='black'?';background:#151515':'')),o[1]);
-    b.onclick=()=>pickSel(s,o[1]);
-    btns.push({el:b,sel:s});
-    grid.appendChild(b);
-  });
-  const nums=el('div','display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:100%;max-width:420px');
-  for(let n=0;n<=36;n++){
-    const s={key:'n'+n,mult:36};
-    const b=el('button','padding:8px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.3);background:'+colorOf(n)+';color:#fff;font:700 13px sans-serif',String(n));
-    b.onclick=()=>pickSel(s,String(n));
-    btns.push({el:b,sel:s});
-    nums.appendChild(b);
+  const sh=n=>n>=1000000?(+(n/1000000).toFixed(2))+'M':(n>=1000?(+(n/1000).toFixed(2))+'k':String(n));
+  const norm=d=>((d%360)+360)%360;
+  const frame=()=>new Promise(r=>requestAnimationFrame(r));
+  c.note.textContent=tr('noter');
+  c.body.style.gap='8px';
+
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const S=Math.max(150,Math.min(230,window.innerHeight-570,window.innerWidth-60));
+  const PX=Math.round(S*dpr),R=PX/2;
+  const rad=d=>(d-90)*Math.PI/180;
+  const wc=document.createElement('canvas');
+  wc.width=wc.height=PX;
+  const wg=wc.getContext('2d');
+  wg.beginPath();
+  wg.arc(R,R,R-1,0,Math.PI*2);
+  wg.fillStyle='#6b3a16';
+  wg.fill();
+  wg.lineWidth=Math.max(1,dpr*1.5);
+  wg.strokeStyle='#ffd24a';
+  wg.stroke();
+  wg.beginPath();
+  wg.arc(R,R,R*0.92,0,Math.PI*2);
+  wg.fillStyle='#2a1608';
+  wg.fill();
+  for(let i=0;i<NP;i++){
+    const a0=rad((i-0.5)*SEG),a1=rad((i+0.5)*SEG);
+    wg.beginPath();
+    wg.arc(R,R,R*0.86,a0,a1);
+    wg.arc(R,R,R*0.52,a1,a0,true);
+    wg.closePath();
+    wg.fillStyle=colorOf(ORD[i]);
+    wg.fill();
+    wg.lineWidth=Math.max(1,dpr);
+    wg.strokeStyle='#d9a93a';
+    wg.stroke();
+    const am=rad(i*SEG);
+    wg.save();
+    wg.translate(R+Math.cos(am)*R*0.77,R+Math.sin(am)*R*0.77);
+    wg.rotate(am+Math.PI/2);
+    wg.fillStyle='#fff';
+    wg.font='700 '+Math.round(R*0.1)+'px sans-serif';
+    wg.textAlign='center';
+    wg.textBaseline='middle';
+    wg.fillText(String(ORD[i]),0,0);
+    wg.restore();
   }
-  const go=el('button',MAIN,tr('spin'));
+  const hg=wg.createRadialGradient(R,R,R*0.05,R,R,R*0.5);
+  hg.addColorStop(0,'#ffe9a0');
+  hg.addColorStop(1,'#a0701a');
+  wg.beginPath();
+  wg.arc(R,R,R*0.5,0,Math.PI*2);
+  wg.fillStyle=hg;
+  wg.fill();
+  wg.lineWidth=Math.max(1,dpr*1.5);
+  wg.strokeStyle='#ffd24a';
+  wg.stroke();
+
+  const cv=document.createElement('canvas');
+  cv.width=cv.height=PX;
+  cv.style.cssText='width:'+S+'px;height:'+S+'px;flex:none';
+  const g=cv.getContext('2d');
+  let W=0,B=0,BR=R*0.96,shown=null,idle=false;
+  const draw=()=>{
+    g.clearRect(0,0,PX,PX);
+    g.save();
+    g.translate(R,R);
+    g.rotate(W*Math.PI/180);
+    g.drawImage(wc,-R,-R);
+    g.restore();
+    if(shown!==null){
+      g.beginPath();
+      g.arc(R,R,R*0.3,0,Math.PI*2);
+      g.fillStyle=colorOf(shown);
+      g.fill();
+      g.lineWidth=Math.max(2,dpr*2);
+      g.strokeStyle='#ffd24a';
+      g.stroke();
+      g.fillStyle='#fff';
+      g.font='800 '+Math.round(R*0.3)+'px sans-serif';
+      g.textAlign='center';
+      g.textBaseline='middle';
+      g.fillText(String(shown),R,R+R*0.01);
+    }
+    const a=B*Math.PI/180;
+    const x=R+Math.sin(a)*BR,y=R-Math.cos(a)*BR,rb=R*0.05;
+    const bg=g.createRadialGradient(x-rb*0.3,y-rb*0.3,rb*0.1,x,y,rb);
+    bg.addColorStop(0,'#ffffff');
+    bg.addColorStop(1,'#b5b5b5');
+    g.beginPath();
+    g.arc(x,y,rb,0,Math.PI*2);
+    g.fillStyle=bg;
+    g.fill();
+  };
+  const idleLoop=async()=>{
+    let t0=performance.now();
+    while(idle){
+      await frame();
+      const t=performance.now(),dt=(t-t0)/1000;
+      t0=t;
+      W=norm(W+300*dt);
+      B=norm(B-520*dt);
+      BR=R*0.96;
+      draw();
+    }
+  };
+  const settle=async n=>{
+    const P=ORD.indexOf(n)*SEG;
+    const d=norm(norm(B-W)-P);
+    const K=5,T=6000,W0=W,t0=performance.now();
+    for(;;){
+      await frame();
+      const u=Math.min(1,(performance.now()-t0)/T);
+      const e=1-Math.pow(1-u,3);
+      W=norm(W0+1080*e);
+      B=W+P+(d+360*K)*(1-e);
+      const k=Math.max(0,Math.min(1,(u-0.62)/0.38));
+      BR=R*(0.96-0.28*k*k*(3-2*k));
+      draw();
+      if(u>=1)break;
+    }
+    B=norm(W+P);
+  };
+
+  const bets={};
+  let hist=[],last=null,chip=100;
+  const total=()=>Object.keys(bets).reduce((s,k)=>s+bets[k],0);
+  const out=el('div','font:700 18px sans-serif;min-height:24px;text-align:center');
+  const totLab=el('div','font:700 14px sans-serif;color:#ffd24a;text-align:center');
+  const cells={};
+  const tbl=el('div','display:grid;grid-template-columns:repeat(13,1fr);gap:3px;width:100%;max-width:420px;box-sizing:border-box;padding:6px;border-radius:12px;background:radial-gradient(#1f9a52,#0f5a2c);border:2px solid #d9a93a');
+  const refresh=()=>{
+    Object.keys(cells).forEach(k=>{
+      const cl=cells[k],a=bets[k]||0;
+      if(a>0){
+        if(!cl.badge){
+          cl.badge=el('span','position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:18px;height:18px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#ffd24a;color:#2a1200;font:800 9px/18px sans-serif;text-align:center;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,0.6)');
+          cl.el.appendChild(cl.badge);
+        }
+        cl.badge.textContent=sh(a);
+      }else if(cl.badge){
+        cl.el.removeChild(cl.badge);
+        cl.badge=null;
+      }
+    });
+    totLab.textContent=tr('tot')+': $'+fmt(total());
+  };
+  const mark=n=>Object.keys(cells).forEach(k=>{
+    const s=cells[k].el.style;
+    s.outline=(n!==null&&wins(k,n))?'3px solid '+(k==='n'+n?'#ffd24a':'#7dff8a'):'none';
+    s.outlineOffset='-2px';
+  });
+  const addBet=key=>{
+    if(c.locked)return;
+    mark(null);
+    const cur=bets[key]||0;
+    const nx=Math.min(MAXBET,cur+chip);
+    const inc=nx-cur;
+    if(inc<=0)return;
+    if(total()+inc>getChips()){out.style.color='#ff9a9a';out.textContent=tr('nochips');return}
+    out.textContent='';
+    hist.push([key,cur]);
+    bets[key]=nx;
+    refresh();
+  };
+  const mk=(key,label,bg,css)=>{
+    const b=el('button','position:relative;padding:0;margin:0;min-width:0;height:34px;border-radius:5px;border:1px solid rgba(255,255,255,0.4);color:#fff;font:700 12px sans-serif;background:'+bg+';'+(css||''),label);
+    b.onclick=()=>addBet(key);
+    cells[key]={el:b,badge:null};
+    tbl.appendChild(b);
+  };
+  mk('n0','0',colorOf(0),'grid-column:1;grid-row:1 / span 3;height:auto');
+  for(let row=0;row<3;row++){
+    for(let col=0;col<12;col++){
+      const n=col*3+(3-row);
+      mk('n'+n,String(n),colorOf(n),'grid-column:'+(col+2)+';grid-row:'+(row+1));
+    }
+  }
+  mk('d1','1–12','rgba(0,0,0,0.3)','grid-column:2 / span 4;grid-row:4;height:30px');
+  mk('d2','13–24','rgba(0,0,0,0.3)','grid-column:6 / span 4;grid-row:4;height:30px');
+  mk('d3','25–36','rgba(0,0,0,0.3)','grid-column:10 / span 4;grid-row:4;height:30px');
+  const OUT=[['low','1–18','rgba(0,0,0,0.3)'],['even',tr('even'),'rgba(0,0,0,0.3)'],['red',tr('red'),'#a01414'],['black',tr('black'),'#151515'],['odd',tr('odd'),'rgba(0,0,0,0.3)'],['high','19–36','rgba(0,0,0,0.3)']];
+  OUT.forEach((o,i)=>mk(o[0],o[1],o[2],'grid-column:'+(2+i*2)+' / span 2;grid-row:5;height:30px;font:700 11px sans-serif'));
+
+  const CH=[50,100,1000,10000,100000,1000000];
+  const CC=['#2a6bd0','#2a8a5a','#c01818','#7a2ad0','#e0901a','#111111'];
+  const chipRow=el('div','display:flex;gap:6px;justify-content:center;align-items:center');
+  const chipBtns=CH.map((v,i)=>{
+    const b=el('button','width:42px;height:42px;border-radius:50%;padding:0;border:3px dashed rgba(255,255,255,0.85);color:#fff;font:800 11px sans-serif;background:'+CC[i],sh(v));
+    b.onclick=()=>{chip=v;selChip()};
+    chipRow.appendChild(b);
+    return b;
+  });
+  const selChip=()=>chipBtns.forEach((b,i)=>{b.style.boxShadow=chip===CH[i]?'0 0 0 3px #ffd24a':'none'});
+  selChip();
+
+  const AB=BTN+';flex:1;padding:9px 4px;font:700 13px sans-serif';
+  const acts=el('div','display:flex;gap:8px;width:100%;max-width:420px');
+  const bUndo=el('button',AB,tr('undo'));
+  const bClr=el('button',AB,tr('clr'));
+  const bRep=el('button',AB,tr('rep'));
+  bUndo.onclick=()=>{
+    if(c.locked||!hist.length)return;
+    mark(null);
+    const h=hist.pop();
+    if(h[1]>0)bets[h[0]]=h[1];else delete bets[h[0]];
+    refresh();
+  };
+  bClr.onclick=()=>{
+    if(c.locked)return;
+    mark(null);
+    Object.keys(bets).forEach(k=>{delete bets[k]});
+    hist=[];
+    refresh();
+  };
+  bRep.onclick=()=>{
+    if(c.locked||!last)return;
+    mark(null);
+    const t=Object.keys(last).reduce((s,k)=>s+last[k],0);
+    if(t>getChips()){out.style.color='#ff9a9a';out.textContent=tr('nochips');return}
+    out.textContent='';
+    Object.keys(bets).forEach(k=>{delete bets[k]});
+    Object.keys(last).forEach(k=>{bets[k]=last[k]});
+    hist=[];
+    refresh();
+  };
+  acts.appendChild(bUndo);
+  acts.appendChild(bClr);
+  acts.appendChild(bRep);
+
+  const go=el('button',MAIN+';padding:12px',tr('spin'));
   go.onclick=async()=>{
     if(c.locked)return;
-    if(!sel){out.style.color='#ffd24a';out.textContent=tr('pickbet');return}
-    if(!c.can()){out.style.color='#ff9a9a';out.textContent=tr('nochips');return}
-    const b=c.bet;
-    const s=sel;
+    const snap=Object.assign({},bets);
+    const keys=Object.keys(snap);
+    const tot=total();
+    if(!keys.length){out.style.color='#ffd24a';out.textContent=tr('place');return}
+    if(tot>getChips()){out.style.color='#ff9a9a';out.textContent=tr('nochips');return}
     c.locked=true;
     go.disabled=true;
     out.textContent='';
-    const iv=setInterval(()=>{
-      const k=rnd(37);
-      ball.textContent=String(k);
-      ball.style.background=colorOf(k);
-    },70);
-    const rs=await Promise.all([c.call({game:'roulette',bet:b,choice:s.key}),delay(1800)]);
+    shown=null;
+    mark(null);
+    idle=true;
+    const loop=idleLoop();
+    const rs=await Promise.all([c.call({game:'roulette_multi',bets:snap}),delay(900)]);
+    idle=false;
+    await loop;
     const r=rs[0];
-    clearInterval(iv);
     if(!r||!r.ok){
       showErr(out,r);
       c.locked=false;
@@ -206,20 +416,30 @@ function gRoulette(c){
       return;
     }
     const n=r.result.n;
-    ball.textContent=String(n);
-    ball.style.background=colorOf(n);
+    await settle(n);
+    shown=n;
+    draw();
+    last=snap;
+    keys.forEach(k=>{delete bets[k]});
+    hist=[];
     c.apply(r);
-    showRes(out,r.pay,b);
+    refresh();
+    mark(n);
+    showRes(out,r.pay,tot);
+    out.textContent=n+' · '+out.textContent;
     c.locked=false;
     go.disabled=false;
   };
-  c.body.appendChild(ball);
+
+  c.body.appendChild(cv);
   c.body.appendChild(out);
-  c.body.appendChild(info);
-  c.body.appendChild(grid);
-  c.body.appendChild(nums);
-  c.body.appendChild(betBar(c));
+  c.body.appendChild(tbl);
+  c.body.appendChild(totLab);
+  c.body.appendChild(chipRow);
+  c.body.appendChild(acts);
   c.body.appendChild(go);
+  refresh();
+  draw();
 }
 
 function gBlackjack(c){
@@ -476,6 +696,7 @@ export function openCasino(id,onClose){
   o.appendChild(note);
   const c={
     body,
+    note,
     bet:MINBET,
     locked:false,
     onUpd:[],
