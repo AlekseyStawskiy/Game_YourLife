@@ -1,25 +1,17 @@
 const V=window.__v||'0';
 const {getUI}=await import('./i18n.js?v='+V);
-const {getUid}=await import('./auth.js?v='+V);
+const {getWallet,casinoApply,casinoNetToday,CASINO_CAP,CASINO_MAXBET}=await import('./economy.js?v='+V);
 
 const L={
-  ru:{chips:'Фишки',bet:'Ставка',spin:'Крутить',roll:'Бросить',deal:'Раздать',hit:'Ещё',stand:'Хватит',dbl:'Удвоить',refill:'Взять 500 фишек',win:'Выигрыш',lose:'Не повезло',push:'Ничья',nochips:'Не хватает фишек',note:'Игра на фишки казино. Они не связаны с вашим счётом $.',pair:'пара = ставка назад',red:'Красное',black:'Чёрное',even:'Чёт',odd:'Нечёт',pickbet:'Выберите ставку на столе',less:'Меньше 7',seven:'Ровно 7',more:'Больше 7',bj:'Блэкджек!',bust:'Перебор',dealer:'Дилер',you:'Вы',spinwheel:'Крутить колесо',g_slots:'Слоты',g_blackjack:'Блэкджек',g_roulette:'Рулетка',g_dice:'Кости',g_wheel:'Колесо фортуны',pickside:'Выберите исход'},
-  en:{chips:'Chips',bet:'Bet',spin:'Spin',roll:'Roll',deal:'Deal',hit:'Hit',stand:'Stand',dbl:'Double',refill:'Take 500 chips',win:'You win',lose:'No luck',push:'Push',nochips:'Not enough chips',note:'Casino chips only. They are not linked to your $ balance.',pair:'pair = bet back',red:'Red',black:'Black',even:'Even',odd:'Odd',pickbet:'Pick a bet on the table',less:'Under 7',seven:'Exactly 7',more:'Over 7',bj:'Blackjack!',bust:'Bust',dealer:'Dealer',you:'You',spinwheel:'Spin the wheel',g_slots:'Slots',g_blackjack:'Blackjack',g_roulette:'Roulette',g_dice:'Dice',g_wheel:'Wheel of Fortune',pickside:'Pick an outcome'}
+  ru:{chips:'Баланс',bet:'Ставка',spin:'Крутить',roll:'Бросить',deal:'Раздать',hit:'Ещё',stand:'Хватит',dbl:'Удвоить',win:'Выигрыш',lose:'Не повезло',push:'Ничья',nochips:'Не хватает $',note:'Игра на ваши игровые $. Макс. ставка $1 000. Чистый выигрыш не более +$5 000 в сутки (UTC).',limit:'Дневной лимит выигрыша достигнут',pair:'пара = ставка назад',red:'Красное',black:'Чёрное',even:'Чёт',odd:'Нечёт',pickbet:'Выберите ставку на столе',less:'Меньше 7',seven:'Ровно 7',more:'Больше 7',bj:'Блэкджек!',bust:'Перебор',dealer:'Дилер',you:'Вы',spinwheel:'Крутить колесо',g_slots:'Слоты',g_blackjack:'Блэкджек',g_roulette:'Рулетка',g_dice:'Кости',g_wheel:'Колесо фортуны',pickside:'Выберите исход'},
+  en:{chips:'Balance',bet:'Bet',spin:'Spin',roll:'Roll',deal:'Deal',hit:'Hit',stand:'Stand',dbl:'Double',win:'You win',lose:'No luck',push:'Push',nochips:'Not enough $',note:'Playing with your in-game $. Max bet $1,000. Net winnings capped at +$5,000 per day (UTC).',limit:'Daily winnings limit reached',pair:'pair = bet back',red:'Red',black:'Black',even:'Even',odd:'Odd',pickbet:'Pick a bet on the table',less:'Under 7',seven:'Exactly 7',more:'Over 7',bj:'Blackjack!',bust:'Bust',dealer:'Dealer',you:'You',spinwheel:'Spin the wheel',g_slots:'Slots',g_blackjack:'Blackjack',g_roulette:'Roulette',g_dice:'Dice',g_wheel:'Wheel of Fortune',pickside:'Pick an outcome'}
 };
 const tr=k=>{
   const d=L[getUI()]||L.en;
   return d[k]!==undefined?d[k]:L.en[k];
 };
 
-const key=()=>'yl_chips_'+(getUid()||'guest');
-const getChips=()=>{
-  let v=NaN;
-  try{v=parseInt(localStorage.getItem(key()),10)}catch(e){}
-  return isNaN(v)?1000:v;
-};
-const setChips=n=>{
-  try{localStorage.setItem(key(),String(Math.max(0,n|0)))}catch(e){}
-};
+const getChips=()=>getWallet().usd;
 
 function el(tag,css,txt){
   const e=document.createElement(tag);
@@ -31,22 +23,24 @@ function el(tag,css,txt){
 const BTN='padding:11px 15px;border-radius:12px;border:1px solid rgba(255,120,220,0.7);background:rgba(60,20,90,0.85);color:#fff;font:700 15px sans-serif';
 const MAIN='padding:15px;border-radius:14px;border:0;background:linear-gradient(#ffd24a,#e0901a);color:#2a1200;font:800 18px sans-serif;width:100%;max-width:420px';
 const rnd=n=>Math.floor(Math.random()*n);
+const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 
 function betBar(c){
   const wrap=el('div','display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;max-width:420px');
   const lab=el('div','font:700 18px sans-serif;color:#ffd24a');
   const row=el('div','display:flex;gap:8px;flex-wrap:wrap;justify-content:center');
-  const refill=el('button',BTN+';background:rgba(30,110,60,0.85);display:none',tr('refill'));
+  const lim=Math.max(1,Math.min(c.chips(),CASINO_MAXBET));
   const show=()=>{
-    if(c.bet>c.chips())c.bet=Math.max(1,c.chips());
-    lab.textContent=tr('bet')+': '+c.bet+' 🪙';
-    refill.style.display=c.chips()<1?'block':'none';
+    const m=Math.max(1,Math.min(c.chips(),CASINO_MAXBET));
+    if(c.bet>m)c.bet=m;
+    lab.textContent=tr('bet')+': $'+fmt(c.bet);
   };
   const add=(txt,fn)=>{
     const b=el('button',BTN+';padding:9px 12px',txt);
     b.onclick=()=>{
       if(c.locked)return;
-      c.bet=Math.max(1,Math.min(c.chips()||1,fn(c.bet)));
+      const m=Math.max(1,Math.min(c.chips(),CASINO_MAXBET));
+      c.bet=Math.max(1,Math.min(m,fn(c.bet)));
       show();
     };
     row.appendChild(b);
@@ -57,15 +51,9 @@ function betBar(c){
   add('500',()=>500);
   add('½',v=>Math.floor(v/2));
   add('×2',v=>v*2);
-  add('MAX',()=>c.chips());
-  refill.onclick=()=>{
-    if(c.locked)return;
-    setChips(500);
-    c.upd();
-  };
+  add('MAX',()=>CASINO_MAXBET);
   wrap.appendChild(lab);
   wrap.appendChild(row);
-  wrap.appendChild(refill);
   c.onUpd.push(show);
   show();
   return wrap;
@@ -112,8 +100,8 @@ function gSlots(c){
       if(res[0][0]===res[1][0]&&res[1][0]===res[2][0])mult=res[0][2];
       else if(res[0][0]===res[1][0]||res[0][0]===res[2][0]||res[1][0]===res[2][0])mult=1;
       const pay=b*mult;
-      c.give(pay);
-      if(mult>1){out.style.color='#7dff8a';out.textContent=tr('win')+': +'+(pay-b)+' 🪙'}
+      const got=c.give(pay);
+      if(mult>1){out.style.color='#7dff8a';out.textContent=tr('win')+': +$'+fmt(got-b)+(got<pay?' ('+tr('limit')+')':'')}
       else if(mult===1){out.style.color='#ffd24a';out.textContent=tr('push')}
       else{out.style.color='#ff9a9a';out.textContent=tr('lose')}
       c.locked=false;
@@ -198,9 +186,9 @@ function gRoulette(c){
       ball.style.background=colorOf(n);
       if(s.test(n)){
         const pay=b*s.mult;
-        c.give(pay);
+        const got=c.give(pay);
         out.style.color='#7dff8a';
-        out.textContent=tr('win')+': +'+(pay-b)+' 🪙';
+        out.textContent=tr('win')+': +$'+fmt(got-b)+(got<pay?' ('+tr('limit')+')':'');
       }else{
         out.style.color='#ff9a9a';
         out.textContent=tr('lose');
@@ -290,8 +278,8 @@ function gBlackjack(c){
   const finish=kind=>{
     phase='done';
     c.locked=false;
-    if(kind==='bj'){c.give(Math.floor(bet*2.5));out.style.color='#7dff8a';out.textContent=tr('bj')+' +'+Math.floor(bet*1.5)+' 🪙'}
-    else if(kind==='win'){c.give(bet*2);out.style.color='#7dff8a';out.textContent=tr('win')+': +'+bet+' 🪙'}
+    if(kind==='bj'){const g=c.give(Math.floor(bet*2.5));out.style.color='#7dff8a';out.textContent=tr('bj')+' +$'+fmt(g-bet)}
+    else if(kind==='win'){const g=c.give(bet*2);out.style.color='#7dff8a';out.textContent=tr('win')+': +$'+fmt(g-bet)+(g<bet*2?' ('+tr('limit')+')':'')}
     else if(kind==='push'){c.give(bet);out.style.color='#ffd24a';out.textContent=tr('push')}
     else if(kind==='bust'){out.style.color='#ff9a9a';out.textContent=tr('bust')}
     else{out.style.color='#ff9a9a';out.textContent=tr('lose')}
@@ -385,9 +373,9 @@ function gDice(c){
       sum.textContent=String(s);
       if(o[3](s)){
         const pay=Math.floor(b*o[2]);
-        c.give(pay);
+        const got=c.give(pay);
         out.style.color='#7dff8a';
-        out.textContent=tr('win')+': +'+(pay-b)+' 🪙';
+        out.textContent=tr('win')+': +$'+fmt(got-b)+(got<pay?' ('+tr('limit')+')':'');
       }else{
         out.style.color='#ff9a9a';
         out.textContent=tr('lose');
@@ -457,8 +445,8 @@ function gWheel(c){
       const m=M[idx];
       if(m>0){
         const pay=b*m;
-        c.give(pay);
-        if(m>1){out.style.color='#7dff8a';out.textContent=tr('win')+': +'+(pay-b)+' 🪙'}
+        const got=c.give(pay);
+        if(m>1){out.style.color='#7dff8a';out.textContent=tr('win')+': +$'+fmt(got-b)+(got<pay?' ('+tr('limit')+')':'')}
         else{out.style.color='#ffd24a';out.textContent=tr('push')}
       }else{
         out.style.color='#ff9a9a';
@@ -494,7 +482,8 @@ export function openCasino(id,onClose){
   o.appendChild(head);
   const body=el('div','flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:14px;align-items:center;padding-bottom:10px');
   o.appendChild(body);
-  o.appendChild(el('div','font:500 11px sans-serif;color:#9a86c8;text-align:center',tr('note')));
+  const note=el('div','font:500 11px sans-serif;color:#9a86c8;text-align:center');
+  o.appendChild(note);
   const c={
     body,
     bet:10,
@@ -502,19 +491,21 @@ export function openCasino(id,onClose){
     onUpd:[],
     chips:getChips,
     upd(){
-      chipsEl.textContent='🪙 '+getChips();
+      chipsEl.textContent='💵 '+fmt(getChips());
+      note.textContent=tr('note')+' ('+fmt(casinoNetToday())+' / '+fmt(CASINO_CAP)+')';
       c.onUpd.forEach(f=>f());
     },
     take(n){
       const a=n||c.bet;
-      if(a<1||a>getChips())return false;
-      setChips(getChips()-a);
+      if(a<1||a>getChips()||a>CASINO_MAXBET*2)return false;
+      const r=casinoApply(-a);
       c.upd();
-      return true;
+      return r!==0;
     },
     give(n){
-      setChips(getChips()+n);
+      const r=n>0?casinoApply(n):0;
       c.upd();
+      return r;
     }
   };
   const close=()=>{

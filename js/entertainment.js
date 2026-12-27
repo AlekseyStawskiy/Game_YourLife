@@ -3,11 +3,11 @@ const {getUI}=await import('./i18n.js?v='+V);
 const {sheet,BTN}=await import('./util.js?v='+V);
 
 const L={
-  ru:{title:'Развлечения',casino:'Казино',sub:'5 игр на фишки'},
-  en:{title:'Entertainment',casino:'Casino',sub:'5 chip games'},
-  uk:{title:'Розваги',casino:'Казино',sub:'5 ігор на фішки'},
-  de:{title:'Unterhaltung',casino:'Casino',sub:'5 Spiele mit Chips'},
-  es:{title:'Entretenimiento',casino:'Casino',sub:'5 juegos con fichas'}
+  ru:{title:'Развлечения',casino:'Казино',sub:'5 игр на ваши $'},
+  en:{title:'Entertainment',casino:'Casino',sub:'5 games for your $'},
+  uk:{title:'Розваги',casino:'Казино',sub:'5 ігор на ваші $'},
+  de:{title:'Unterhaltung',casino:'Casino',sub:'5 Spiele um dein $'},
+  es:{title:'Entretenimiento',casino:'Casino',sub:'5 juegos con tu $'}
 };
 const tr=k=>{
   const d=L[getUI()]||L.en;

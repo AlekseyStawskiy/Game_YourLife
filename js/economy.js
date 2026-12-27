@@ -1,4 +1,4 @@
-import {doc,getDoc,getDocs,collection,setDoc,deleteDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {doc,getDoc,getDocs,collection,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const V=window.__v||'0';
 const {getDb,getUid}=await import('./auth.js?v='+V);
@@ -17,7 +17,7 @@ export function payTiers(job,lvl){
   return u.map(x=>x*(4+lvl));
 }
 
-let wallet={usd:0,level:1,shifts:0,jobs:{},homes:{},items:{}};
+let wallet={usd:0,level:1,shifts:0,jobs:{},homes:{},items:{},casinoDay:0,casinoNet:0};
 const subs=[];
 export const getWallet=()=>wallet;
 export const onWallet=fn=>{subs.push(fn)};
@@ -69,10 +69,10 @@ export async function ensureWallet(){
       const d=s.data();
       const homes=await loadSub(uid,'homes');
       const items=await loadSub(uid,'items');
-      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{},homes,items});
+      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{},homes,items,casinoDay:d.casinoDay|0,casinoNet:d.casinoNet|0});
     }else{
       await setDoc(ref,{usd:0,shifts:0,level:1});
-      set({usd:0,level:1,shifts:0,jobs:{},homes:{},items:{}});
+      set({usd:0,level:1,shifts:0,jobs:{},homes:{},items:{},casinoDay:0,casinoNet:0});
     }
     loadCatalog();
     return true;
@@ -118,6 +118,30 @@ export async function removeItem(id){
   }
 }
 
+export const CASINO_CAP=5000;
+export const CASINO_MAXBET=1000;
+const dayNow=()=>Math.floor(Date.now()/86400000);
+export const casinoNetToday=()=>wallet.casinoDay===dayNow()?(wallet.casinoNet|0):0;
+let cq=Promise.resolve();
+
+export function casinoApply(delta){
+  delta=Math.trunc(delta);
+  if(!delta)return 0;
+  const uid=getUid();
+  if(!uid)return 0;
+  if(delta<0&&wallet.usd+delta<0)return 0;
+  const net0=casinoNetToday();
+  if(delta>0){
+    const room=CASINO_CAP-net0;
+    if(room<=0)return 0;
+    if(delta>room)delta=room;
+  }
+  const d=dayNow(),net=net0+delta,usd=wallet.usd+delta;
+  set(Object.assign({},wallet,{usd,casinoDay:d,casinoNet:net}));
+  cq=cq.then(()=>updateDoc(doc(getDb(),'wallets',uid),{usd,casinoDay:d,casinoNet:net})).catch(()=>ensureWallet());
+  return delta;
+}
+
 let localStart=0,curJob='restaurant';
 
 export async function startShift(job){
@@ -135,7 +159,7 @@ export async function finishShift(){
   let lastErr=null;
   for(;i<3;i++){
     const n=jobShifts(curJob)+1;
-    const next={usd:wallet.usd+tiers[i],level:wallet.level,shifts:wallet.shifts+1,jobs:Object.assign({},wallet.jobs,{[curJob]:n}),homes:wallet.homes||{},items:wallet.items||{}};
+    const next=Object.assign({},wallet,{usd:wallet.usd+tiers[i],shifts:wallet.shifts+1,jobs:Object.assign({},wallet.jobs,{[curJob]:n})});
     try{
       const b=writeBatch(db);
       b.update(doc(db,'shifts',uid),{active:false,endedAt:serverTimestamp()});
