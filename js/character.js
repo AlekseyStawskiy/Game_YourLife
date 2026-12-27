@@ -63,8 +63,20 @@ function avg(cv,x,y,w,h){
   return ((r/n|0)<<16)|((gg/n|0)<<8)|(b/n|0);
 }
 
+function hairColor(cv){
+  const w=cv.width;
+  const d=cv.getContext('2d').getImageData(Math.floor(w*0.25),Math.floor(w*0.05),Math.floor(w*0.5),Math.floor(w*0.16)).data;
+  let r=0,g=0,b=0,n=0;
+  for(let i=0;i<d.length;i+=4){
+    const l=d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11;
+    if(l<215){r+=d[i];g+=d[i+1];b+=d[i+2];n++}
+  }
+  if(n<20)return 0x3a2a1e;
+  return ((r/n|0)<<16)|((g/n|0)<<8)|(b/n|0);
+}
+
 const headCache={};
-const FALLBACK={cv:null,hair:0x2b1c10,skin:0xe0ac84};
+const FALLBACK={cv:null,face:null,hair:0x2b1c10,skin:0xe0ac84};
 
 export async function getHead(g,i){
   const h=HEADS[g]&&HEADS[g][i];
@@ -75,7 +87,10 @@ export async function getHead(g,i){
     const img=await loadImg(h.f);
     if(!img)return FALLBACK;
     const cv=cropSquare(img,256);
-    return {cv,hair:avg(cv,.3,.04,.4,.08),skin:avg(cv,.4,.55,.2,.1)};
+    const face=document.createElement('canvas');
+    face.width=face.height=256;
+    face.getContext('2d').drawImage(cv,256*0.24,256*0.20,256*0.52,256*0.52,0,0,256,256);
+    return {cv,face,hair:hairColor(cv),skin:avg(face,.25,.55,.5,.2)};
   })();
   return headCache[k];
 }
@@ -206,10 +221,10 @@ function hairCap(rx,ry,rz,color){
     let x=0,y=0,z=0;
     for(let k=0;k<3;k++){x+=pos.getX(idx[i+k]);y+=pos.getY(idx[i+k]);z+=pos.getZ(idx[i+k])}
     x/=3;y/=3;z/=3;
-    if(y>0.5||(z<-0.12&&y>-0.55)||(Math.abs(x)>0.86&&y>-0.05&&z<0.4))keep.push(idx[i],idx[i+1],idx[i+2]);
+    if(y>0.58||(z<-0.12&&y>-0.55)||(Math.abs(x)>0.88&&y>-0.05&&z<0.4))keep.push(idx[i],idx[i+1],idx[i+2]);
   }
   sg.setIndex(keep);
-  sg.scale(rx*1.06,ry*1.06,rz*1.07);
+  sg.scale(rx*1.04,ry*1.04,rz*1.05);
   return new THREE.Mesh(sg,col(color));
 }
 
@@ -282,11 +297,11 @@ export async function buildCharacter(sex,hi,oi){
       lm.position.set(0,cy-ry*0.95,cz-rz*0.45);
       root.add(lm);
     }
-    if(H.cv){
-      const pg=new THREE.SphereGeometry(1,30,24,Math.PI/2-0.8,1.6,0.3,2.3);
-      const fc=oval(H.cv);
-      const hw=0.78*rx,hh=hw*fc.height/fc.width;
-      root.add(layer(pg,[0,cy,cz],[-hw,hw,cy-hh+0.05*ry,cy+hh+0.05*ry],fc,[rx*1.02,ry*1.02,rz*1.06]));
+    if(H.face){
+      const pg=new THREE.SphereGeometry(1,36,24,Math.PI/2-1.05,2.1,0.3,2.3);
+      const fc=oval(H.face);
+      const hw=0.85*rx,hh=hw;
+      root.add(layer(pg,[0,cy,cz],[-hw,hw,eyeY-hh,eyeY+hh],fc,[rx*1.02,ry*1.02,rz*1.06]));
     }
   }
 
