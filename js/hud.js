@@ -7,6 +7,7 @@ const GRP='display:flex;flex-direction:column;align-items:center;gap:5px;cursor:
 const INV={ru:'Инвентарь',en:'Inventory',uk:'Інвентар',de:'Inventar',es:'Inventario'};
 const FRN={ru:'Друзья',en:'Friends',uk:'Друзі',de:'Freunde',es:'Amigos'};
 const MSN={ru:'Сообщения',en:'Messages',uk:'Повідомлення',de:'Nachrichten',es:'Mensajes'};
+const HK='yl_hud_hidden';
 
 let W={usd:0};
 const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
@@ -68,6 +69,11 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
   prof.onclick=onProfile;
   hud.appendChild(prof);
 
+  const grp=document.createElement('div');
+  grp.id='hudgrp';
+  grp.style.cssText='display:flex;gap:14px;align-items:flex-start';
+  hud.appendChild(grp);
+
   const mp=document.createElement('div');
   mp.style.cssText=GRP;
   const mb=document.createElement('div');
@@ -81,7 +87,7 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
   mp.appendChild(mb);
   mp.appendChild(mcap);
   mp.onclick=onMap;
-  hud.appendChild(mp);
+  grp.appendChild(mp);
 
   if(onInv){
     const iv=document.createElement('div');
@@ -96,7 +102,7 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
     iv.appendChild(ib);
     iv.appendChild(icap);
     iv.onclick=onInv;
-    hud.appendChild(iv);
+    grp.appendChild(iv);
   }
 
   if(onFriends){
@@ -112,7 +118,7 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
     fr.appendChild(fb);
     fr.appendChild(fcap);
     fr.onclick=onFriends;
-    hud.appendChild(fr);
+    grp.appendChild(fr);
   }
 
   if(onMessages){
@@ -129,8 +135,41 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
     ms.appendChild(mgb);
     ms.appendChild(mgc);
     ms.onclick=onMessages;
-    hud.appendChild(ms);
+    grp.appendChild(ms);
   }
+
+  const tog=document.createElement('div');
+  tog.id='hudtog';
+  tog.style.cssText='position:relative;flex:none;align-self:flex-start;margin-top:10px;width:34px;height:34px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(110,185,255,0.75);background:rgba(21,27,58,0.9);color:#fff;font:800 20px/30px sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.5);user-select:none';
+  const tb=document.createElement('div');
+  tb.style.cssText='position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#ff3b4a;color:#fff;font:800 11px/18px sans-serif;text-align:center;pointer-events:none;display:none';
+  const ar=document.createElement('span');
+  tog.appendChild(ar);
+  tog.appendChild(tb);
+  hud.appendChild(tog);
+
+  let hidden=false;
+  try{hidden=localStorage.getItem(HK)==='1'}catch(e){}
+  const unread=()=>{
+    const b=document.getElementById('hudmsgb');
+    return b?(Number(b.textContent)||0):0;
+  };
+  const sync=()=>{
+    grp.style.display=hidden?'none':'flex';
+    ar.textContent=hidden?'\u203a':'\u2039';
+    const n=unread();
+    tb.textContent=String(n);
+    tb.style.display=(hidden&&n>0)?'block':'none';
+  };
+  tog.onclick=()=>{
+    hidden=!hidden;
+    try{localStorage.setItem(HK,hidden?'1':'0')}catch(e){}
+    sync();
+  };
+  if(typeof MutationObserver!=='undefined'){
+    new MutationObserver(sync).observe(grp,{childList:true,subtree:true,characterData:true,attributes:true});
+  }
+  sync();
 
   const n=document.createElement('span');
   n.textContent=p.name;
