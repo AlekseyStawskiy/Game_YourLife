@@ -141,6 +141,12 @@ let hero=null,spr=null,path=[],walkT=0,facing=1;
 function setHero(g){
   hero=g;
   spr=g.children.find(o=>o.isSprite)||null;
+  if(spr){
+    spr.material.depthTest=false;
+    spr.material.depthWrite=false;
+    spr.material.needsUpdate=true;
+    spr.renderOrder=10;
+  }
   g.scale.setScalar(HERO_SCALE);
 }
 function setFacing(f){
