@@ -3,6 +3,12 @@ const {boot}=await import('./profile.js?v='+(window.__v||'0'));
 
 const HERO_SCALE=1.3;
 const SPEED=2.4;
+const ZMIN=0.7,ZMAX=3.5;
+
+try{
+  const T=window.Telegram&&window.Telegram.WebApp;
+  if(T&&T.disableVerticalSwipes)T.disableVerticalSwipes();
+}catch(e){}
 
 const app=document.getElementById('app');
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -26,14 +32,15 @@ function resize(){
 window.addEventListener('resize',resize);
 resize();
 
-let ang=Math.PI/4;
+let ang=Math.PI/4,angGoal=ang;
 let gB=null,gL=null;
 const target=new THREE.Vector3(0,1.3,0);
-const goal=new THREE.Vector3(0,1.3,0);
-let zoomGoal=1,animating=false;
+const goalT=new THREE.Vector3(0,1.3,0);
+let zoomGoal=1;
 function placeCam(){
   cam.position.set(target.x+Math.cos(ang)*14,target.y+8.7,target.z+Math.sin(ang)*14);
   cam.lookAt(target);
+  cam.updateMatrixWorld();
   if(gB)gB.visible=cam.position.z>0;
   if(gL)gL.visible=cam.position.x>0;
 }
@@ -227,7 +234,7 @@ function findPath(sx,sz,gx,gz){
   return out;
 }
 
-let hero=null,spr=null,path=[],walkT=0,facing=1;
+let hero=null,spr=null,path=[],walkT=0,facing=1,ctrl=null;
 function setHero(g){
   hero=g;
   spr=g.children.find(o=>o.isSprite)||null;
@@ -238,6 +245,7 @@ function setHero(g){
     spr.renderOrder=10;
   }
   g.scale.setScalar(HERO_SCALE);
+  makeControls();
 }
 function setFacing(f){
   if(!spr||!spr.material.map||f===facing)return;
@@ -253,59 +261,124 @@ function walkTo(x,z){
 
 const el=renderer.domElement;
 el.style.touchAction='none';
-const ptrs=new Map();
-let pd=0,tap=null;
 const rc=new THREE.Raycaster();
 const floor=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-function onTap(cx,cy){
-  if(!hero)return;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function groundAt(cx,cy){
   const r=el.getBoundingClientRect();
   rc.setFromCamera(new THREE.Vector2(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1),cam);
   const pt=new THREE.Vector3();
-  if(rc.ray.intersectPlane(floor,pt))walkTo(pt.x,pt.z);
+  return rc.ray.intersectPlane(floor,pt)?pt:null;
 }
-function clampZoom(z){return Math.max(0.6,Math.min(5,z))}
+function clampT(){
+  target.x=clamp(target.x,-4,4);
+  target.z=clamp(target.z,-4,4);
+  goalT.copy(target);
+}
+function zoomAt(z,cx,cy){
+  z=clamp(z,ZMIN,ZMAX);
+  const P=groundAt(cx,cy);
+  cam.zoom=z;zoomGoal=z;
+  cam.updateProjectionMatrix();
+  placeCam();
+  const P2=groundAt(cx,cy);
+  if(P&&P2){target.x+=P.x-P2.x;target.z+=P.z-P2.z}
+  clampT();
+  placeCam();
+}
+function panPx(dx,dy){
+  const w=el.clientWidth||window.innerWidth;
+  const u=(cam.right-cam.left)/cam.zoom/w;
+  const s=Math.sin(ang),c=Math.cos(ang);
+  target.x+=-s*dx*u+c*(-dy)*u/0.528;
+  target.z+=c*dx*u+s*(-dy)*u/0.528;
+  clampT();
+  placeCam();
+}
+
+const ptrs=new Map();
+let tap=null,pd=0,pa=0,pmx=0,pmy=0;
+function pair(){
+  const p=[...ptrs.values()];
+  return {d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),a:Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x),mx:(p[0].x+p[1].x)/2,my:(p[0].y+p[1].y)/2};
+}
 el.addEventListener('pointerdown',e=>{
+  if(!hero)return;
   el.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===1)tap={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moved:false};
   else tap=null;
-  if(ptrs.size===2){const p=[...ptrs.values()];pd=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}
+  if(ptrs.size===2){const q=pair();pd=q.d;pa=q.a;pmx=q.mx;pmy=q.my}
 });
 el.addEventListener('pointermove',e=>{
   const p=ptrs.get(e.pointerId);
-  if(!p)return;
-  if(tap&&tap.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap.moved=true;
+  if(!p||!hero)return;
   if(ptrs.size===1){
-    ang-=(e.clientX-p.x)*0.006;
+    if(tap&&tap.id===e.pointerId&&!tap.moved){
+      if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10){tap.moved=true}else return;
+    }
+    panPx(e.clientX-p.x,e.clientY-p.y);
     p.x=e.clientX;p.y=e.clientY;
-    placeCam();
   }else if(ptrs.size===2){
     p.x=e.clientX;p.y=e.clientY;
-    const q=[...ptrs.values()];
-    const d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);
-    if(pd>0){cam.zoom=clampZoom(cam.zoom*d/pd);cam.updateProjectionMatrix()}
-    pd=d;
+    const q=pair();
+    if(pd>0&&q.d>0)zoomAt(cam.zoom*q.d/pd,q.mx,q.my);
+    let da=q.a-pa;
+    if(da>Math.PI)da-=2*Math.PI;
+    if(da<-Math.PI)da+=2*Math.PI;
+    ang-=da;angGoal=ang;
+    panPx(q.mx-pmx,q.my-pmy);
+    pd=q.d;pa=q.a;pmx=q.mx;pmy=q.my;
   }
 });
 function up(e){
-  if(tap&&tap.id===e.pointerId&&!tap.moved&&performance.now()-tap.t<600&&e.type==='pointerup')onTap(e.clientX,e.clientY);
+  if(tap&&tap.id===e.pointerId&&!tap.moved&&performance.now()-tap.t<600&&e.type==='pointerup'){
+    const pt=groundAt(e.clientX,e.clientY);
+    if(pt)walkTo(pt.x,pt.z);
+  }
   if(tap&&tap.id===e.pointerId)tap=null;
   ptrs.delete(e.pointerId);
-  pd=0;
+  if(ptrs.size===1){
+    const p=[...ptrs.values()][0];
+    tap=null;
+    pd=0;
+  }
+  if(ptrs.size===0)pd=0;
 }
 el.addEventListener('pointerup',up);
 el.addEventListener('pointercancel',up);
 el.addEventListener('wheel',e=>{
   e.preventDefault();
-  cam.zoom=clampZoom(cam.zoom*(e.deltaY<0?1.1:0.9));
-  cam.updateProjectionMatrix();
+  if(!hero)return;
+  zoomAt(cam.zoom*(e.deltaY<0?1.12:0.89),e.clientX,e.clientY);
 },{passive:false});
+
+function makeControls(){
+  if(ctrl)return;
+  ctrl=document.createElement('div');
+  ctrl.style.cssText='position:fixed;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:20';
+  const add=(t,fn)=>{
+    const b=document.createElement('button');
+    b.textContent=t;
+    b.style.cssText='width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,26,64,.78);color:#fff;font-size:22px;line-height:1;padding:0;touch-action:manipulation';
+    b.addEventListener('pointerdown',e=>e.stopPropagation());
+    b.addEventListener('click',fn);
+    ctrl.appendChild(b);
+  };
+  add('+',()=>{zoomGoal=clamp(zoomGoal*1.3,ZMIN,ZMAX)});
+  add('\u2212',()=>{zoomGoal=clamp(zoomGoal/1.3,ZMIN,ZMAX)});
+  add('\u27f2',()=>{angGoal+=Math.PI/4});
+  add('\u27f3',()=>{angGoal-=Math.PI/4});
+  add('\u25ce',()=>{
+    if(hero)goalT.set(hero.position.x,1.0,hero.position.z);
+    zoomGoal=1.8;
+  });
+  document.body.appendChild(ctrl);
+}
 
 window.game={
   focus(v,z){
-    if(v){goal.copy(v);zoomGoal=z||3}else{goal.set(0,1.3,0);zoomGoal=1}
-    animating=true;
+    if(v){goalT.copy(v);zoomGoal=z||3}else{goalT.set(0,1.3,0);zoomGoal=1}
   },
   walkTo
 };
@@ -314,13 +387,11 @@ function loop(){
   const now=performance.now();
   const dt=Math.min(0.05,(now-last)/1000);
   last=now;
-  if(animating){
-    target.lerp(goal,0.12);
-    cam.zoom+=(zoomGoal-cam.zoom)*0.12;
-    cam.updateProjectionMatrix();
-    placeCam();
-    if(target.distanceTo(goal)<0.005&&Math.abs(cam.zoom-zoomGoal)<0.005)animating=false;
-  }
+  let ch=false;
+  if(target.distanceToSquared(goalT)>1e-6){target.lerp(goalT,0.2);ch=true}
+  if(Math.abs(cam.zoom-zoomGoal)>1e-3){cam.zoom+=(zoomGoal-cam.zoom)*0.2;cam.updateProjectionMatrix();ch=true}
+  if(Math.abs(ang-angGoal)>1e-3){ang+=(angGoal-ang)*0.2;ch=true}
+  if(ch)placeCam();
   if(hero&&spr){
     if(path.length){
       const t=path[0];
