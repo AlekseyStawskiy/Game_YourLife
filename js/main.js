@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 const {boot}=await import('./profile.js?v='+(window.__v||'0'));
 
+const HERO_SCALE=1.3;
+const SPEED=2.4;
+
 const app=document.getElementById('app');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -75,19 +78,108 @@ const lamp1=new THREE.PointLight(0xff9a3c,28,9);lamp1.position.set(3.4,1.4,-3.2)
 const lamp2=new THREE.PointLight(0xff9a3c,16,7);lamp2.position.set(0.3,1.2,-3.4);scene.add(lamp2);
 const win=new THREE.PointLight(0x9fc8ff,22,10);win.position.set(-3.2,2.4,2.0);scene.add(win);
 
+const CELL=0.25,GN=30,G0=-3.75,INF=0.3;
+const OBST=[[0.3,3.3,-4,-1.8],[-3.9,-2.5,-1.7,1.3],[-2.45,-1.55,-0.65,0.25],[-3.3,-2.1,-3.9,-3.2]];
+const cellC=i=>G0+(i+0.5)*CELL;
+const ci=v=>Math.max(0,Math.min(GN-1,Math.floor((v-G0)/CELL)));
+function blockedXZ(x,z){
+  if(x<-3.6||x>3.6||z<-3.6||z>3.6)return true;
+  for(let k=0;k<OBST.length;k++){
+    const o=OBST[k];
+    if(x>o[0]-INF&&x<o[1]+INF&&z>o[2]-INF&&z<o[3]+INF)return true;
+  }
+  return false;
+}
+const blk=new Uint8Array(GN*GN);
+for(let j=0;j<GN;j++)for(let i=0;i<GN;i++)blk[j*GN+i]=blockedXZ(cellC(i),cellC(j))?1:0;
+
+function findPath(sx,sz,gx,gz){
+  const si=ci(sx),sj=ci(sz);
+  let gi=ci(gx),gj=ci(gz);
+  if(blk[gj*GN+gi]){
+    let bd=1e9,bi=-1,bj=-1;
+    for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){
+      if(blk[j*GN+i])continue;
+      const dd=Math.hypot(cellC(i)-gx,cellC(j)-gz);
+      if(dd<bd){bd=dd;bi=i;bj=j}
+    }
+    if(bi<0)return [];
+    gi=bi;gj=bj;
+  }
+  const prev=new Int32Array(GN*GN).fill(-2);
+  const q=[sj*GN+si];
+  prev[sj*GN+si]=-1;
+  let found=false;
+  while(q.length){
+    const c=q.shift();
+    const ci0=c%GN,cj0=(c/GN)|0;
+    if(ci0===gi&&cj0===gj){found=true;break}
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
+      if(!di&&!dj)continue;
+      const ni=ci0+di,nj=cj0+dj;
+      if(ni<0||nj<0||ni>=GN||nj>=GN)continue;
+      const n=nj*GN+ni;
+      if(prev[n]!==-2||blk[n])continue;
+      if(di&&dj&&(blk[cj0*GN+ni]||blk[nj*GN+ci0]))continue;
+      prev[n]=c;
+      q.push(n);
+    }
+  }
+  if(!found)return [];
+  const out=[];
+  let c=gj*GN+gi;
+  while(c>=0&&prev[c]!==-1){
+    out.push([cellC(c%GN),cellC((c/GN)|0)]);
+    c=prev[c];
+  }
+  out.reverse();
+  if(out.length&&!blockedXZ(gx,gz))out[out.length-1]=[gx,gz];
+  return out;
+}
+
+let hero=null,spr=null,path=[],walkT=0,facing=1;
+function setHero(g){
+  hero=g;
+  spr=g.children.find(o=>o.isSprite)||null;
+  g.scale.setScalar(HERO_SCALE);
+}
+function setFacing(f){
+  if(!spr||!spr.material.map||f===facing)return;
+  facing=f;
+  const t=spr.material.map;
+  t.repeat.x=f;
+  t.offset.x=f>0?0:1;
+}
+function walkTo(x,z){
+  if(!hero)return;
+  path=findPath(hero.position.x,hero.position.z,x,z);
+}
+
 const el=renderer.domElement;
 el.style.touchAction='none';
 const ptrs=new Map();
-let pd=0;
+let pd=0,tap=null;
+const rc=new THREE.Raycaster();
+const floor=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function onTap(cx,cy){
+  if(!hero)return;
+  const r=el.getBoundingClientRect();
+  rc.setFromCamera(new THREE.Vector2(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1),cam);
+  const pt=new THREE.Vector3();
+  if(rc.ray.intersectPlane(floor,pt))walkTo(pt.x,pt.z);
+}
 function clampZoom(z){return Math.max(0.6,Math.min(5,z))}
 el.addEventListener('pointerdown',e=>{
   el.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1)tap={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moved:false};
+  else tap=null;
   if(ptrs.size===2){const p=[...ptrs.values()];pd=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}
 });
 el.addEventListener('pointermove',e=>{
   const p=ptrs.get(e.pointerId);
   if(!p)return;
+  if(tap&&tap.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap.moved=true;
   if(ptrs.size===1){
     ang-=(e.clientX-p.x)*0.006;
     p.x=e.clientX;p.y=e.clientY;
@@ -100,7 +192,12 @@ el.addEventListener('pointermove',e=>{
     pd=d;
   }
 });
-function up(e){ptrs.delete(e.pointerId);pd=0}
+function up(e){
+  if(tap&&tap.id===e.pointerId&&!tap.moved&&performance.now()-tap.t<600&&e.type==='pointerup')onTap(e.clientX,e.clientY);
+  if(tap&&tap.id===e.pointerId)tap=null;
+  ptrs.delete(e.pointerId);
+  pd=0;
+}
 el.addEventListener('pointerup',up);
 el.addEventListener('pointercancel',up);
 el.addEventListener('wheel',e=>{
@@ -113,9 +210,14 @@ window.game={
   focus(v,z){
     if(v){goal.copy(v);zoomGoal=z||3}else{goal.set(0,1.3,0);zoomGoal=1}
     animating=true;
-  }
+  },
+  walkTo
 };
+let last=performance.now();
 function loop(){
+  const now=performance.now();
+  const dt=Math.min(0.05,(now-last)/1000);
+  last=now;
   if(animating){
     target.lerp(goal,0.12);
     cam.zoom+=(zoomGoal-cam.zoom)*0.12;
@@ -123,8 +225,33 @@ function loop(){
     placeCam();
     if(target.distanceTo(goal)<0.005&&Math.abs(cam.zoom-zoomGoal)<0.005)animating=false;
   }
+  if(hero&&spr){
+    if(path.length){
+      const t=path[0];
+      const dx=t[0]-hero.position.x,dz=t[1]-hero.position.z;
+      const dist=Math.hypot(dx,dz),step=SPEED*dt;
+      const sxs=dx*Math.sin(ang)-dz*Math.cos(ang);
+      if(Math.abs(sxs)>0.02)setFacing(sxs>0?1:-1);
+      if(dist<=step){
+        hero.position.x=t[0];hero.position.z=t[1];
+        path.shift();
+      }else{
+        hero.position.x+=dx/dist*step;
+        hero.position.z+=dz/dist*step;
+      }
+      walkT+=dt;
+      spr.position.y=Math.abs(Math.sin(walkT*8))*0.08;
+      spr.material.rotation=Math.sin(walkT*8)*0.05;
+    }else{
+      spr.position.y*=0.6;
+      spr.material.rotation*=0.6;
+    }
+  }
   renderer.render(scene,cam);
   requestAnimationFrame(loop);
 }
 loop();
-boot(scene);
+boot(scene).then(()=>{
+  const g=scene.children.filter(o=>o.type==='Group').pop();
+  if(g)setHero(g);
+});
