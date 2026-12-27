@@ -14,6 +14,7 @@ const {openJobs}=await import('./jobs.js?v='+V);
 const {openShiftMenu}=await import('./shift.js?v='+V);
 const {openGardenMenu}=await import('./garden-shift.js?v='+V);
 const {openDesktop}=await import('./desktop.js?v='+V);
+const {openInventory,applyWorn}=await import('./inventory.js?v='+V);
 
 const P=(a,txt)=>{if(window.__p)window.__p(a,txt)};
 
@@ -118,6 +119,7 @@ export async function boot(scene){
   setWallet(getWallet());
 
   if(window.game){
+    window.game.onHeroReady=()=>applyWorn(p);
     window.game.onCheckpoint=loc=>{
       const away=()=>{
         if(!window.game)return;
@@ -134,7 +136,7 @@ export async function boot(scene){
     onEnter:h=>goTo((h&&h.loc)||'home'),
     onWork:()=>openJobs(j=>goTo(j.loc))
   });
-  buildHud({p,avatar,onProfile:()=>openProfile(p,H),onMap:openLobby});
+  buildHud({p,avatar,onProfile:()=>openProfile(p,H),onMap:openLobby,onInv:()=>openInventory(p)});
   openLobby();
   if(held)hideLoader();
 }

@@ -149,6 +149,22 @@ function setFacing(f){
   t.repeat.x=f;
   t.offset.x=f>0?0:1;
 }
+function setSkin(cut){
+  if(!hero||!bm||!cut)return;
+  const t=new THREE.CanvasTexture(cut);
+  t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=4;
+  const ar=cut.width/cut.height;
+  const h=2.1*1.18,w=2.1*ar;
+  const geo=new THREE.PlaneGeometry(w,h);
+  geo.translate(0,h/2,0);
+  bm.geometry.dispose();
+  bm.geometry=geo;
+  bm.material.map=t;
+  bm.material.needsUpdate=true;
+  t.repeat.x=facing;
+  t.offset.x=facing>0?0:1;
+}
 function walkTo(x,z){
   if(!hero||!cur)return;
   path=cur.nav.findPath(hero.position.x,hero.position.z,x,z);
@@ -249,9 +265,11 @@ window.game={
     if(v){goalT.copy(v);zoomGoal=z||3}else{goalT.set(0,1.3,0);zoomGoal=1}
   },
   walkTo,
+  setSkin,
   setLocation:setLoc,
   getLocation:()=>cur?cur.id:null,
-  onCheckpoint:null
+  onCheckpoint:null,
+  onHeroReady:null
 };
 let last=performance.now();
 function loop(){
@@ -305,4 +323,5 @@ loop();
 boot(scene).then(()=>{
   const g=scene.children.filter(o=>o.type==='Group'&&!o.userData.loc).pop();
   if(g)setHero(g);
+  if(window.game&&window.game.onHeroReady)window.game.onHeroReady();
 });

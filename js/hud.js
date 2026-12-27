@@ -1,9 +1,10 @@
 const V=window.__v||'0';
-const {t}=await import('./i18n.js?v='+V);
+const {t,getUI}=await import('./i18n.js?v='+V);
 const {$}=await import('./util.js?v='+V);
 
 const CAP='font-size:12px;font-weight:700;letter-spacing:.3px;color:#fff;text-shadow:0 1px 4px #000,0 0 8px rgba(110,185,255,.85)';
 const GRP='display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer';
+const INV={ru:'Инвентарь',en:'Inventory',uk:'Інвентар',de:'Inventar',es:'Inventario'};
 
 let W={usd:0};
 const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
@@ -33,7 +34,7 @@ export function setWallet(w){
   renderStats();
 }
 
-export function buildHud({p,avatar,onProfile,onMap}){
+export function buildHud({p,avatar,onProfile,onMap,onInv}){
   const hud=$('hud');
   hud.innerHTML='';
   hud.style.gap='14px';
@@ -73,6 +74,22 @@ export function buildHud({p,avatar,onProfile,onMap}){
   mp.appendChild(mcap);
   mp.onclick=onMap;
   hud.appendChild(mp);
+
+  if(onInv){
+    const iv=document.createElement('div');
+    iv.style.cssText=GRP;
+    const ib=document.createElement('div');
+    ib.className='hb';
+    ib.style.fontSize='28px';
+    ib.textContent='🎒';
+    const icap=document.createElement('div');
+    icap.style.cssText=CAP;
+    icap.textContent=INV[getUI()]||INV.en;
+    iv.appendChild(ib);
+    iv.appendChild(icap);
+    iv.onclick=onInv;
+    hud.appendChild(iv);
+  }
 
   const n=document.createElement('span');
   n.textContent=p.name;

@@ -17,7 +17,7 @@ export function payTiers(job,lvl){
   return u.map(x=>x*(4+lvl));
 }
 
-let wallet={usd:0,level:1,shifts:0,jobs:{},homes:{}};
+let wallet={usd:0,level:1,shifts:0,jobs:{},homes:{},items:{}};
 const subs=[];
 export const getWallet=()=>wallet;
 export const onWallet=fn=>{subs.push(fn)};
@@ -42,10 +42,10 @@ export async function loadCatalog(){
   return catalog;
 }
 
-async function loadHomes(uid){
+async function loadSub(uid,name){
   const out={};
   try{
-    const s=await getDocs(collection(getDb(),'wallets',uid,'homes'));
+    const s=await getDocs(collection(getDb(),'wallets',uid,name));
     s.forEach(d=>{out[d.id]=true});
   }catch(e){}
   return out;
@@ -59,11 +59,12 @@ export async function ensureWallet(){
     const s=await getDoc(ref);
     if(s.exists()){
       const d=s.data();
-      const homes=await loadHomes(uid);
-      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{},homes});
+      const homes=await loadSub(uid,'homes');
+      const items=await loadSub(uid,'items');
+      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{},homes,items});
     }else{
       await setDoc(ref,{usd:0,shifts:0,level:1});
-      set({usd:0,level:1,shifts:0,jobs:{},homes:{}});
+      set({usd:0,level:1,shifts:0,jobs:{},homes:{},items:{}});
     }
     loadCatalog();
     return true;
@@ -110,7 +111,7 @@ export async function finishShift(){
   let lastErr=null;
   for(;i<3;i++){
     const n=jobShifts(curJob)+1;
-    const next={usd:wallet.usd+tiers[i],level:wallet.level,shifts:wallet.shifts+1,jobs:Object.assign({},wallet.jobs,{[curJob]:n}),homes:wallet.homes||{}};
+    const next={usd:wallet.usd+tiers[i],level:wallet.level,shifts:wallet.shifts+1,jobs:Object.assign({},wallet.jobs,{[curJob]:n}),homes:wallet.homes||{},items:wallet.items||{}};
     try{
       const b=writeBatch(db);
       b.update(doc(db,'shifts',uid),{active:false,endedAt:serverTimestamp()});
