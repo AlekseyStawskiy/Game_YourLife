@@ -78,8 +78,8 @@ const lamp1=new THREE.PointLight(0xff9a3c,28,9);lamp1.position.set(3.4,1.4,-3.2)
 const lamp2=new THREE.PointLight(0xff9a3c,16,7);lamp2.position.set(0.3,1.2,-3.4);scene.add(lamp2);
 const win=new THREE.PointLight(0x9fc8ff,22,10);win.position.set(-3.2,2.4,2.0);scene.add(win);
 
-const CELL=0.25,GN=30,G0=-3.75,INF=0.3;
-const OBST=[[0.3,3.3,-4,-1.8],[-3.9,-2.5,-1.7,1.3],[-2.45,-1.55,-0.65,0.25],[-3.3,-2.1,-3.9,-3.2]];
+const CELL=0.25,GN=30,G0=-3.75,INF=0.45;
+const OBST=[[0.3,3.3,-4,0.2],[-3.9,-2.5,-1.7,1.3],[-2.45,-1.55,-0.65,0.25],[-3.3,-2.1,-3.9,-3.2]];
 const cellC=i=>G0+(i+0.5)*CELL;
 const ci=v=>Math.max(0,Math.min(GN-1,Math.floor((v-G0)/CELL)));
 function blockedXZ(x,z){
