@@ -25,12 +25,22 @@ canvas{display:block}
 .row{display:flex;gap:10px}
 .row button{flex:1;padding:12px;border-radius:10px;border:2px solid #2c3670;background:#0a0f1e;color:#fff;font-size:15px}
 .row button.on{border-color:#66b3ff;background:#1c2a5a}
-#swatches{display:flex;gap:10px;flex-wrap:wrap}
-.sw{width:38px;height:38px;border-radius:50%;border:3px solid transparent}
-.sw.on{border-color:#fff}
 #go{width:100%;margin-top:22px;padding:14px;border:0;border-radius:12px;background:#66b3ff;color:#0a0f1e;font-size:17px;font-weight:700}
 #err{min-height:18px;margin-top:10px;color:#ff7a7a;font-size:13px;text-align:center}
-#hud{display:none;position:fixed;left:12px;top:12px;z-index:20;padding:6px 12px;border-radius:10px;background:rgba(21,27,58,.8);font-size:15px;align-items:center;gap:10px}
+
+#pick{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;flex-direction:column;background:linear-gradient(to top,rgba(10,15,30,.97) 72%,rgba(10,15,30,0));padding:34px 0 calc(env(safe-area-inset-bottom,0px) + 16px)}
+#ptitle{text-align:center;font-size:18px;font-weight:700;margin-bottom:10px}
+#cards{display:flex;gap:12px;overflow-x:auto;padding:6px 16px;scroll-snap-type:x proximity;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+.pc{flex:0 0 auto;border-radius:14px;border:3px solid transparent;background:#151b3a;padding:4px;scroll-snap-align:center}
+.pc.on{border-color:#66b3ff;box-shadow:0 0 14px rgba(102,179,255,.7)}
+.pc canvas{display:block;border-radius:10px;height:150px;width:auto}
+#pbtn{display:flex;gap:12px;padding:12px 16px 0}
+#pbtn button{padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:700}
+#pback{flex:1;background:#1c2a5a;color:#fff}
+#pnext{flex:2;background:#66b3ff;color:#0a0f1e}
+
+#hud{display:none;position:fixed;left:12px;top:12px;z-index:20;padding:6px 12px 6px 6px;border-radius:24px;background:rgba(21,27,58,.8);font-size:15px;align-items:center;gap:10px}
+#hud img{width:32px;height:32px;border-radius:50%;object-fit:cover}
 #hud button{border:0;border-radius:8px;padding:4px 10px;background:#2c3670;color:#fff;font-size:13px}
 #auth{display:none;position:fixed;inset:0;z-index:45;background:rgba(10,15,30,.92);align-items:center;justify-content:center}
 #email,#pass{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2c3670;background:#0a0f1e;color:#fff;font-size:16px;-webkit-user-select:text;user-select:text}

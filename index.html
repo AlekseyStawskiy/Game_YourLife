@@ -15,7 +15,7 @@ window.onerror=function(m,s,l,c){showErr('ОШИБКА: '+m+' ('+(s||'').split('
 window.addEventListener('unhandledrejection',function(e){showErr('ОШИБКА: '+((e.reason&&(e.reason.code||e.reason.message))||e.reason))});
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=8">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
@@ -73,12 +73,15 @@ window.addEventListener('unhandledrejection',function(e){showErr('ОШИБКА: 
 <input id="nick" maxlength="16" autocomplete="off">
 <label>Пол</label>
 <div class="row"><button data-g="m" class="on">Мужчина</button><button data-g="f">Женщина</button></div>
-<label>Цвет одежды</label>
-<div id="swatches"></div>
 <div id="err"></div>
-<button id="go">Начать</button>
+<button id="go">Далее</button>
 </div></div>
+<div id="pick">
+<div id="ptitle"></div>
+<div id="cards"></div>
+<div id="pbtn"><button id="pback">Назад</button><button id="pnext">Далее</button></div>
+</div>
 <div id="hud"></div>
-<script type="module" src="js/main.js?v=6"></script>
+<script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>

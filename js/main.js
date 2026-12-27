@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {boot} from './profile.js?v=6';
+import {boot} from './profile.js?v=8';
 
 const app=document.getElementById('app');
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -25,9 +25,12 @@ resize();
 
 let ang=Math.PI/4;
 let wallB,wallL;
+const target=new THREE.Vector3(0,1.3,0);
+const goal=new THREE.Vector3(0,1.3,0);
+let zoomGoal=1,animating=false;
 function placeCam(){
-  cam.position.set(Math.cos(ang)*14,10,Math.sin(ang)*14);
-  cam.lookAt(0,1.3,0);
+  cam.position.set(target.x+Math.cos(ang)*14,target.y+8.7,target.z+Math.sin(ang)*14);
+  cam.lookAt(target);
   if(wallB){wallB.visible=cam.position.z>0;wallL.visible=cam.position.x>0}
 }
 placeCam();
@@ -76,7 +79,7 @@ const el=renderer.domElement;
 el.style.touchAction='none';
 const ptrs=new Map();
 let pd=0;
-function clampZoom(z){return Math.max(0.6,Math.min(3,z))}
+function clampZoom(z){return Math.max(0.6,Math.min(5,z))}
 el.addEventListener('pointerdown',e=>{
   el.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -106,6 +109,22 @@ el.addEventListener('wheel',e=>{
   cam.updateProjectionMatrix();
 },{passive:false});
 
-function loop(){renderer.render(scene,cam);requestAnimationFrame(loop)}
+window.game={
+  focus(v,z){
+    if(v){goal.copy(v);zoomGoal=z||3}else{goal.set(0,1.3,0);zoomGoal=1}
+    animating=true;
+  }
+};
+function loop(){
+  if(animating){
+    target.lerp(goal,0.12);
+    cam.zoom+=(zoomGoal-cam.zoom)*0.12;
+    cam.updateProjectionMatrix();
+    placeCam();
+    if(target.distanceTo(goal)<0.005&&Math.abs(cam.zoom-zoomGoal)<0.005)animating=false;
+  }
+  renderer.render(scene,cam);
+  requestAnimationFrame(loop);
+}
 loop();
 boot(scene);

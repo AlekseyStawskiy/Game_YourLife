@@ -3,6 +3,7 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {firebaseConfig} from './firebase-config.js?v=5';
+import {HEADS,OUTFITS,getHead,outfitCard,buildCharacter,avatarURL} from './character.js?v=8';
 
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand()}catch(e){}}
@@ -12,8 +13,6 @@ const P=(a,t)=>{if(window.__p)window.__p(a,t)};
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
-
-const COLORS=['#e5484d','#f5a524','#46a758','#3e8bff','#8e4ec6','#e9e9f0'];
 
 const ERR={
   'auth/invalid-email':'Неверный адрес почты',
@@ -54,66 +53,101 @@ function showAuth(){
   });
 }
 
-function makeCharacter(p){
-  const g=new THREE.Group();
-  const m=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.8});
-  const add=(w,h,d,c,x,y,z)=>{
-    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m(c));
-    b.position.set(x,y,z);b.castShadow=true;b.receiveShadow=true;g.add(b);return b;
-  };
-  const f=p.gender==='f';
-  add(0.22,0.6,0.22,0x23294d,-0.14,0.3,0);
-  add(0.22,0.6,0.22,0x23294d,0.14,0.3,0);
-  add(0.62,0.8,0.36,p.color,0,0.95,0);
-  if(f)add(0.7,0.35,0.42,p.color,0,0.62,0);
-  add(0.16,0.7,0.16,p.color,-0.4,0.95,0);
-  add(0.16,0.7,0.16,p.color,0.4,0.95,0);
-  add(0.42,0.42,0.42,0xf1c9a5,0,1.6,0);
-  add(0.46,0.16,0.46,f?0x5a3418:0x2b1c10,0,1.84,-0.02);
-  if(f)add(0.46,0.5,0.14,0x5a3418,0,1.58,-0.22);
-  g.position.set(0.2,0,1.6);
-  return g;
-}
-
 function hideLoader(){
   const l=$('loader');
   l.classList.add('hide');
-  setTimeout(()=>{l.style.display='none'},700);
+  setTimeout(()=>{l.style.display='none'},500);
 }
 
-function showRegistration(){
+function showRegistration(prev){
   return new Promise(res=>{
     const box=$('reg');
     box.style.display='flex';
     const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
     const nick=$('nick');
-    if(u&&u.first_name)nick.value=u.first_name.slice(0,16);
-    let gender='m',color=COLORS[3];
+    nick.value=(prev&&prev.name)||(u&&u.first_name?u.first_name.slice(0,16):'');
+    let gender=(prev&&prev.gender)||'m';
     const gb=[...document.querySelectorAll('[data-g]')];
-    gb.forEach(b=>b.onclick=()=>{
-      gender=b.dataset.g;
-      gb.forEach(x=>x.classList.toggle('on',x===b));
-    });
-    const sw=$('swatches');
-    sw.innerHTML='';
-    COLORS.forEach(c=>{
-      const d=document.createElement('div');
-      d.className='sw'+(c===color?' on':'');
-      d.style.background=c;
-      d.onclick=()=>{
-        color=c;
-        [...sw.children].forEach(x=>x.classList.remove('on'));
-        d.classList.add('on');
-      };
-      sw.appendChild(d);
-    });
+    const sync=()=>gb.forEach(x=>x.classList.toggle('on',x.dataset.g===gender));
+    gb.forEach(b=>b.onclick=()=>{gender=b.dataset.g;sync()});
+    sync();
     $('go').onclick=()=>{
       const name=nick.value.trim();
       if(name.length<2||name.length>16){$('err').textContent='Ник от 2 до 16 символов';return}
       box.style.display='none';
-      res({name,gender,color:parseInt(color.slice(1),16),created:Date.now()});
+      res({name,gender});
     };
   });
+}
+
+function pick(title,count,makeCard,initial,onChange,last){
+  return new Promise(res=>{
+    $('pick').style.display='flex';
+    $('ptitle').textContent=title;
+    $('pnext').textContent=last?'Начать':'Далее';
+    const row=$('cards');
+    row.innerHTML='';
+    let sel=initial;
+    for(let i=0;i<count;i++){
+      const d=document.createElement('div');
+      d.className='pc'+(i===sel?' on':'');
+      makeCard(i,d);
+      d.onclick=()=>{
+        sel=i;
+        [...row.children].forEach((x,j)=>x.classList.toggle('on',j===i));
+        onChange(i);
+      };
+      row.appendChild(d);
+    }
+    onChange(sel);
+    $('pnext').onclick=()=>{$('pick').style.display='none';res({back:false,sel})};
+    $('pback').onclick=()=>{$('pick').style.display='none';res({back:true,sel})};
+  });
+}
+
+const SPOT=new THREE.Vector3(0.2,1.1,1.6);
+const FOCUS=new THREE.Vector3(0.2,0.2,1.6);
+
+async function createHero(scene,prev){
+  let name=prev&&prev.name,gender=prev&&prev.gender||'m';
+  let head=prev&&prev.head!=null?prev.head:0,outfit=prev&&prev.outfit!=null?prev.outfit:0;
+  let step=(prev&&prev.name)?1:0;
+  let cur=null,token=0;
+  const show=async()=>{
+    const t=++token;
+    const g=await buildCharacter(gender,head,outfit);
+    if(t!==token)return;
+    if(cur)scene.remove(cur);
+    cur=g;
+    g.position.copy(SPOT).setY(0.06);
+    scene.add(g);
+  };
+  while(true){
+    if(step===0){
+      const r=await showRegistration(name?{name,gender}:prev);
+      name=r.name;
+      if(r.gender!==gender){head=0;outfit=0}
+      gender=r.gender;
+      step=1;
+    }else if(step===1){
+      if(window.game)window.game.focus(FOCUS,4.2);
+      const r=await pick('Выбери голову',HEADS[gender].length,(i,d)=>{
+        getHead(gender,i).then(H=>{
+          if(H.cv){const c=document.createElement('canvas');c.width=H.cv.width;c.height=H.cv.height;c.getContext('2d').drawImage(H.cv,0,0);d.appendChild(c)}
+        });
+      },head,i=>{head=i;show()},false);
+      if(r.back){if(window.game)window.game.focus(null);if(cur){scene.remove(cur);cur=null}step=0}else{head=r.sel;step=2}
+    }else{
+      const r=await pick('Выбери одежду',OUTFITS[gender].length,(i,d)=>{
+        outfitCard(gender,i).then(c=>d.appendChild(c));
+      },outfit,i=>{outfit=i;show()},true);
+      if(r.back){step=1}else{outfit=r.sel;break}
+    }
+  }
+  token++;
+  if(cur)scene.remove(cur);
+  if(window.game)window.game.focus(null);
+  return {name,gender,head,outfit,created:(prev&&prev.created)||Date.now()};
 }
 
 export async function boot(scene){
@@ -134,13 +168,22 @@ export async function boot(scene){
   hideLoader();
   if(fail){throw fail}
   if(!user)user=await showAuth();
-  if(!p){
-    p=await showRegistration();
+  const need=!p||p.head==null;
+  if(need){
+    p=await createHero(scene,p);
     await setDoc(doc(db,'users',user.uid),p);
   }
-  scene.add(makeCharacter(p));
+  const hero=await buildCharacter(p.gender,p.head,p.outfit);
+  hero.position.copy(SPOT).setY(0.06);
+  scene.add(hero);
+  const avatar=avatarURL(await getHead(p.gender,p.head));
   const hud=$('hud');
   hud.innerHTML='';
+  if(avatar){
+    const im=document.createElement('img');
+    im.src=avatar;
+    hud.appendChild(im);
+  }
   const n=document.createElement('span');
   n.textContent=p.name;
   const b=document.createElement('button');
