@@ -4,6 +4,7 @@ const {buildNeonLoft}=await import('./room-neon.js?v='+V);
 const {buildCrimsonDen}=await import('./room-crimson.js?v='+V);
 const {buildRestaurant}=await import('./room-restaurant.js?v='+V);
 const {buildGarden}=await import('./room-garden.js?v='+V);
+const {buildCasino}=await import('./room-casino.js?v='+V);
 const {makeCheckpoint}=await import('./checkpoint.js?v='+V);
 const {attachSky}=await import('./sky.js?v='+V);
 
@@ -34,4 +35,4 @@ function home(){
 const neon=()=>withCp(buildNeonLoft(),{x:-1.2,z:-1.5});
 const crimson=()=>withCp(buildCrimsonDen(),{x:0.2,z:-2.2});
 
-export const buildAll=()=>[home(),neon(),crimson(),buildRestaurant(),buildGarden()];
+export const buildAll=()=>[home(),neon(),crimson(),buildRestaurant(),buildGarden(),buildCasino()];

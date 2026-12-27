@@ -1,10 +1,12 @@
-const CELL=0.25,GN=30,G0=-3.75,INF=0.4;
+const CELL=0.25,INF=0.4;
 
-export function makeNav(OBST){
+export function makeNav(OBST,HALF){
+  const H=HALF||4;
+  const GN=Math.round((2*H-0.5)/CELL),G0=-(H-0.25),LIM=H-0.4;
   const cellC=i=>G0+(i+0.5)*CELL;
   const ci=v=>Math.max(0,Math.min(GN-1,Math.floor((v-G0)/CELL)));
   function blockedXZ(x,z){
-    if(x<-3.6||x>3.6||z<-3.6||z>3.6)return true;
+    if(x<-LIM||x>LIM||z<-LIM||z>LIM)return true;
     for(let k=0;k<OBST.length;k++){
       const o=OBST[k];
       if(x>o[0]-INF&&x<o[1]+INF&&z>o[2]-INF&&z<o[3]+INF)return true;
@@ -31,8 +33,9 @@ export function makeNav(OBST){
     const q=[sj*GN+si];
     prev[sj*GN+si]=-1;
     let found=false;
-    while(q.length){
-      const c=q.shift();
+    let qh=0;
+    while(qh<q.length){
+      const c=q[qh++];
       const ci0=c%GN,cj0=(c/GN)|0;
       if(ci0===gi&&cj0===gj){found=true;break}
       for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
