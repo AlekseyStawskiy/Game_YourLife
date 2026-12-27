@@ -29,13 +29,14 @@ export function makeSlots(c,H){
     }
     win.appendChild(strip);
     const syms=[rnd(6),rnd(6),rnd(6),rnd(6)];
-    let o=0,mode='rest',raf=0;
+    let o=0,mode='rest',raf=0,snap=false;
     const draw=()=>{
       for(let k=0;k<4;k++)items[k].textContent=SYM[syms[k]];
       strip.style.transform='translateY('+(o-P)+'px)';
     };
     const spin=()=>{
       mode='spin';
+      snap=false;
       strip.style.transition='none';
       strip.style.filter='blur(1.2px)';
       let last=performance.now();
@@ -71,7 +72,7 @@ export function makeSlots(c,H){
       const o0=o,D=S*P-o0,t0=performance.now();
       let sh=0;
       const loop=t=>{
-        const u=Math.min(1,(t-t0)/T);
+        const u=snap?1:Math.min(1,(t-t0)/T);
         const tot=o0+D*(1-Math.pow(1-u,3));
         const want=u>=1?S:Math.min(S,Math.floor(tot/P));
         while(sh<want){
@@ -95,7 +96,7 @@ export function makeSlots(c,H){
       strip.style.filter='none';
     };
     draw();
-    return {win,spin,stop,abort,cell:r=>items[r+1]};
+    return {win,spin,stop,abort,snapNow:()=>{snap=true},cell:r=>items[r+1]};
   };
 
   const head=el('div','display:flex;align-items:center;justify-content:center;gap:10px;position:relative;width:100%;max-width:380px');
@@ -143,6 +144,31 @@ export function makeSlots(c,H){
   const out=el('div','font:700 20px sans-serif;min-height:28px;text-align:center');
   const info=el('div','font:500 11px sans-serif;color:#b9a8e8;text-align:center;line-height:1.5;max-width:380px',tr('sinfo')+' 🍒 ×1.25 / ×3.75 · 🍋 ×2.1 / ×6.25 · 🔔 ×3.1 / ×10.4 · ⭐ ×5.2 / ×17.6 · 💎 ×10.4 / ×36 · 7️⃣ ×21 / ×104');
   const go=el('button',MAIN,tr('spin'));
+  const bgi0=go.style.backgroundImage,col0=go.style.color;
+  const stopTxt=tr('spin')==='Крутить'?'СТОП':'STOP';
+  const setBtn=on=>{
+    go.textContent=on?stopTxt:tr('spin');
+    go.style.backgroundImage=on?'linear-gradient(#ff7a7a,#c01818)':bgi0;
+    go.style.color=on?'#fff':col0;
+  };
+
+  let busy=false,quick=false,wakers=[];
+  const waitQ=ms=>{
+    if(quick)return delay(Math.min(ms,200));
+    return new Promise(res=>{
+      const done=()=>{clearTimeout(t);res()};
+      const t=setTimeout(done,ms);
+      wakers.push(done);
+    });
+  };
+  const pressStop=()=>{
+    if(quick)return;
+    quick=true;
+    const w=wakers;
+    wakers=[];
+    w.forEach(f=>f());
+    reels.forEach(r=>r.snapNow());
+  };
 
   const clearWin=()=>{
     reels.forEach(r=>{
@@ -186,9 +212,10 @@ export function makeSlots(c,H){
     sp=snd.spin(4);
   };
   const runStop=async(g,fast)=>{
-    const T=fast?380:700,st=fast?170:380;
+    const st=fast?170:380;
     const h=sp;
-    await Promise.all(reels.map((r,i)=>delay(i*st).then(()=>{
+    await Promise.all(reels.map((r,i)=>waitQ(i*st).then(()=>{
+      const T=quick?150:(fast?380:700);
       if(h)h.slow(i,T);
       return r.stop(g[i],T);
     }).then(()=>{
@@ -200,6 +227,7 @@ export function makeSlots(c,H){
   const lvl=w=>w>=10?2:(w>=3?1:0);
 
   const bonus=async(d,b)=>{
+    quick=false;
     clearWin();
     snd.bonus();
     showOv('👑',tr('bonus'),tr('fs10'),tr('x2'));
@@ -213,7 +241,7 @@ export function makeSlots(c,H){
       clearWin();
       out.textContent='';
       startSpin();
-      await delay(550);
+      await waitQ(550);
       await runStop(f.grid,true);
       showWins(f.wins);
       const amt=Math.floor(b*f.w);
@@ -231,7 +259,7 @@ export function makeSlots(c,H){
         snd.scatter();
       }
       bar.textContent='🎁 '+tr('fsLeft')+': '+left+' · '+tr('fsTotal')+': $'+fmt(total);
-      await delay(f.wins.length||f.n>=3?1300:600);
+      await waitQ(f.wins.length||f.n>=3?1300:600);
     }
     const sum=Math.floor(b*(d.scat+d.free.reduce((s,f)=>s+f.w,0)));
     snd.bonusEnd();
@@ -243,25 +271,33 @@ export function makeSlots(c,H){
   };
 
   go.onclick=async()=>{
-    if(c.locked)return;
     snd.unlock();
+    if(busy){
+      pressStop();
+      return;
+    }
+    if(c.locked)return;
     if(!c.can()){out.style.color='#ff9a9a';out.textContent=tr('nochips');return}
     const b=c.bet;
     c.locked=true;
-    go.disabled=true;
+    busy=true;
+    quick=false;
+    wakers=[];
+    setBtn(true);
     out.textContent='';
     bar.textContent='';
     clearWin();
     startSpin();
-    const rs=await Promise.all([c.call({game:'slots',bet:b}),delay(900)]);
+    const rs=await Promise.all([c.call({game:'slots',bet:b}),waitQ(900)]);
     const r=rs[0];
     if(!r||!r.ok){
       reels.forEach(x=>x.abort());
       stopTicks();
       showErr(out,r);
       snd.lose();
+      busy=false;
+      setBtn(false);
       c.locked=false;
-      go.disabled=false;
       return;
     }
     const d=r.result;
@@ -284,8 +320,10 @@ export function makeSlots(c,H){
     }else if(d.wins.length)await delay(500);
     c.apply(r);
     showRes(out,r.pay,b);
+    busy=false;
+    quick=false;
+    setBtn(false);
     c.locked=false;
-    go.disabled=false;
   };
   c.body.appendChild(head);
   c.body.appendChild(bar);
