@@ -160,6 +160,39 @@ async function loadProfile(user){
   return s.exists()?s.data():null;
 }
 
+function openProfile(p,H){
+  const o=document.createElement('div');
+  o.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(6,9,28,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px';
+  const x=document.createElement('button');
+  x.textContent='\u2715';
+  x.style.cssText='position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.25);background:rgba(20,26,64,0.85);color:#fff;font-size:20px;padding:0';
+  const c=document.createElement('canvas');
+  c.width=c.height=360;
+  c.style.cssText='width:190px;height:190px;border-radius:50%;border:3px solid rgba(110,185,255,0.9);box-shadow:0 0 28px rgba(110,185,255,0.55);background:#1c2040';
+  const g=c.getContext('2d');
+  g.fillStyle='#1c2040';
+  g.fillRect(0,0,360,360);
+  if(H&&H.cut){
+    const sw=H.cut.width,sh=Math.min(H.cut.height,H.cut.width);
+    g.drawImage(H.cut,0,0,sw,sh,0,0,360,360*sh/sw);
+  }
+  const nm=document.createElement('div');
+  nm.textContent=p.name;
+  nm.style.cssText='color:#fff;font:700 28px sans-serif;text-align:center;padding:0 20px;word-break:break-word';
+  const lo=document.createElement('button');
+  lo.textContent='\u0412\u044b\u0439\u0442\u0438';
+  lo.style.cssText='margin-top:30px;padding:12px 34px;border-radius:14px;border:1px solid rgba(255,255,255,0.25);background:rgba(40,50,110,0.9);color:#fff;font:600 17px sans-serif';
+  const close=()=>{if(o.parentNode)o.parentNode.removeChild(o)};
+  x.onclick=close;
+  o.addEventListener('click',e=>{if(e.target===o)close()});
+  lo.onclick=async()=>{await signOut(auth);location.reload()};
+  o.appendChild(x);
+  o.appendChild(c);
+  o.appendChild(nm);
+  o.appendChild(lo);
+  document.body.appendChild(o);
+}
+
 export async function boot(scene){
   const t0=Date.now();
   let user=null,p=null,fail=null;
@@ -193,19 +226,26 @@ export async function boot(scene){
   const hero=await buildCharacter(p.gender,p.head,p.outfit);
   hero.position.copy(SPOT).setY(0.06);
   scene.add(hero);
-  const avatar=avatarURL(await getHead(p.gender,p.head));
+  const H=await getHead(p.gender,p.head);
+  const avatar=avatarURL(H);
   const hud=$('hud');
   hud.innerHTML='';
   if(avatar){
     const im=document.createElement('img');
     im.src=avatar;
+    im.style.cursor='pointer';
+    im.onclick=()=>openProfile(p,H);
     hud.appendChild(im);
+  }else{
+    const ph=document.createElement('div');
+    ph.textContent=(p.name||'?').slice(0,1).toUpperCase();
+    ph.style.cssText='width:46px;height:46px;border-radius:50%;background:#2a3070;color:#fff;font:700 22px sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer';
+    ph.onclick=()=>openProfile(p,H);
+    hud.appendChild(ph);
   }
   const n=document.createElement('span');
   n.textContent=p.name;
-  const b=document.createElement('button');
-  b.textContent='Выйти';
-  b.onclick=async()=>{await signOut(auth);location.reload()};
-  hud.appendChild(n);hud.appendChild(b);
+  n.style.display='none';
+  hud.appendChild(n);
   hud.style.display='flex';
 }
