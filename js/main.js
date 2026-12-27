@@ -40,7 +40,7 @@ let ang=Math.PI/4,angGoal=ang;
 const target=new THREE.Vector3(0,1.3,0);
 const goalT=new THREE.Vector3(0,1.3,0);
 let zoomGoal=1;
-let hero=null,spr=null,bm=null,path=[],walkT=0,mv=0,phase=0,facing=1,inCp=false;
+let hero=null,spr=null,bm=null,shadow=null,path=[],walkT=0,mv=0,phase=0,facing=1,inCp=false,live=false;
 const LOCS={};
 let cur=null;
 
@@ -125,19 +125,51 @@ function makeTag(name){
   return s;
 }
 
+function makeGeo(w,h){
+  const g=new THREE.PlaneGeometry(w,h,8,18);
+  g.translate(0,h/2,0);
+  g.userData.base=g.attributes.position.array.slice();
+  g.userData.w=w;
+  g.userData.h=h;
+  return g;
+}
+
+function deform(g,m,ph,f){
+  const p=g.attributes.position,b=g.userData.base,w=g.userData.w,h=g.userData.h;
+  const sn=Math.sin(ph);
+  const Lp=Math.max(0,sn),Rp=Math.max(0,-sn);
+  for(let i=0;i<p.count;i++){
+    const x=b[i*3],y=b[i*3+1];
+    let lz=1-(y/h)/0.45;
+    if(lz<0)lz=0;
+    lz=lz*lz*(3-2*lz);
+    const s=Math.max(-1,Math.min(1,x/w*6));
+    const lift=s<0?-s*Lp:s*Rp;
+    p.array[i*3]=x+f*lift*0.035*m*lz;
+    p.array[i*3+1]=y+lift*0.075*m*lz;
+  }
+  p.needsUpdate=true;
+}
+
 function setHero(g){
   hero=g;
   g.children.forEach(o=>{if(o.isMesh)o.visible=false});
   spr=g.children.find(o=>o.isSprite)||null;
   if(spr&&spr.material.map){
     const w=spr.scale.x,h=spr.scale.y*1.18;
-    const geo=new THREE.PlaneGeometry(w,h);
-    geo.translate(0,h/2,0);
+    const geo=makeGeo(w,h);
     const m=new THREE.MeshBasicMaterial({map:spr.material.map,transparent:true,alphaTest:0.3,side:THREE.DoubleSide,color:0xe6e6f0});
     bm=new THREE.Mesh(geo,m);
     bm.rotation.order='YXZ';
     g.add(bm);
     spr.visible=false;
+    shadow=new THREE.Mesh(new THREE.CircleGeometry(0.5,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.3,depthWrite:false}));
+    shadow.rotation.x=-Math.PI/2;
+    shadow.scale.set(Math.max(0.55,w*0.5),0.4,1);
+    shadow.position.y=0.03;
+    shadow.userData.sx=shadow.scale.x;
+    shadow.userData.sy=shadow.scale.y;
+    g.add(shadow);
   }
   const nm=document.querySelector('#hud span');
   if(nm&&nm.textContent)g.add(makeTag(nm.textContent));
@@ -157,14 +189,14 @@ function setSkin(cut){
   t.anisotropy=4;
   const ar=cut.width/cut.height;
   const h=2.1*1.18,w=2.1*ar;
-  const geo=new THREE.PlaneGeometry(w,h);
-  geo.translate(0,h/2,0);
+  const geo=makeGeo(w,h);
   bm.geometry.dispose();
   bm.geometry=geo;
   bm.material.map=t;
   bm.material.needsUpdate=true;
   t.repeat.x=facing;
   t.offset.x=facing>0?0:1;
+  live=false;
 }
 function walkTo(x,z){
   if(!hero||!cur)return;
@@ -304,15 +336,24 @@ function loop(){
         hero.position.x+=dx/dist*step;
         hero.position.z+=dz/dist*step;
       }
-      phase+=dt*SPEED*k*3.4;
+      phase+=dt*SPEED*k*2.9;
     }
     const sn=Math.sin(phase);
     const hop=sn*sn;
-    bm.position.y=hop*0.032*mv;
-    const tz=-facing*0.028*mv+sn*0.016*mv;
+    bm.position.y=hop*0.02*mv;
+    const tz=-facing*0.025*mv+sn*0.014*mv;
     bm.rotation.z+=(tz-bm.rotation.z)*Math.min(1,dt*10);
     const sq=(1-hop)*mv;
-    bm.scale.set(1+0.01*sq,1-0.016*sq+Math.sin(now/1000*1.6)*0.005*(1-mv),1);
+    bm.scale.set(1+0.008*sq,1-0.012*sq+Math.sin(now/1000*1.6)*0.005*(1-mv),1);
+    if(mv>0||live){
+      deform(bm.geometry,mv,phase,facing);
+      live=mv>0;
+    }
+    if(shadow){
+      const sh=1-0.1*hop*mv;
+      shadow.scale.set(shadow.userData.sx*sh,shadow.userData.sy*sh,1);
+      shadow.material.opacity=0.3-0.07*hop*mv;
+    }
   }
   if(hero&&cur&&cur.checkpoint){
     const d=Math.hypot(hero.position.x-cur.checkpoint.x,hero.position.z-cur.checkpoint.z);
