@@ -177,7 +177,8 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['owned'])
           && request.resource.data.owned == true
           && get(catalogPath()).data[id] is number
-          && getAfter(walletPath(uid)).data.lastBuy == id;
+          && getAfter(walletPath(uid)).data.lastBuy == id
+          && getAfter(walletPath(uid)).data.usd == get(walletPath(uid)).data.usd - get(catalogPath()).data[id];
       }
 
       match /items/{id} {
@@ -186,7 +187,8 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['owned'])
           && request.resource.data.owned == true
           && get(itemCatalogPath()).data[id] is number
-          && getAfter(walletPath(uid)).data.lastBuyItem == id;
+          && getAfter(walletPath(uid)).data.lastBuyItem == id
+          && getAfter(walletPath(uid)).data.usd == get(walletPath(uid)).data.usd - get(itemCatalogPath()).data[id];
         allow delete: if signedIn(uid);
       }
     }
