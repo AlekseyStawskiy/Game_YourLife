@@ -31,22 +31,27 @@ const ERR={
   'auth/operation-not-allowed':'Вход по почте не включён в Firebase'
 };
 
-const LC='aa:ET,ab:GE,ae:IR,af:ZA,ak:GH,am:ET,an:ES,ar:SA,as:IN,av:RU,ay:BO,az:AZ,ba:RU,be:BY,bg:BG,bh:IN,bi:VU,bm:ML,bn:BD,bo:CN,br:FR,bs:BA,ca:ES,ce:RU,ch:GU,co:FR,cr:CA,cs:CZ,cu:RU,cv:RU,cy:GB,da:DK,de:DE,dv:MV,dz:BT,ee:GH,el:GR,en:GB,eo:,es:ES,et:EE,eu:ES,fa:IR,ff:SN,fi:FI,fj:FJ,fo:FO,fr:FR,fy:NL,ga:IE,gd:GB,gl:ES,gn:PY,gu:IN,gv:IM,ha:NG,he:IL,hi:IN,ho:PG,hr:HR,ht:HT,hu:HU,hy:AM,hz:NA,ia:,id:ID,ie:,ig:NG,ii:CN,ik:US,io:,is:IS,it:IT,iu:CA,ja:JP,jv:ID,ka:GE,kg:CD,ki:KE,kj:AO,kk:KZ,kl:GL,km:KH,kn:IN,ko:KR,kr:NG,ks:IN,ku:IQ,kv:RU,kw:GB,ky:KG,la:VA,lb:LU,lg:UG,li:NL,ln:CD,lo:LA,lt:LT,lu:CD,lv:LV,mg:MG,mh:MH,mi:NZ,mk:MK,ml:IN,mn:MN,mr:IN,ms:MY,mt:MT,my:MM,na:NR,nb:NO,nd:ZW,ne:NP,ng:NA,nl:NL,nn:NO,no:NO,nr:ZA,nv:US,ny:MW,oc:FR,oj:CA,om:ET,or:IN,os:RU,pa:IN,pi:IN,pl:PL,ps:AF,pt:PT,qu:PE,rm:CH,rn:BI,ro:RO,ru:RU,rw:RW,sa:IN,sc:IT,sd:PK,se:NO,sg:CF,si:LK,sk:SK,sl:SI,sm:WS,sn:ZW,so:SO,sq:AL,sr:RS,ss:SZ,st:LS,su:ID,sv:SE,sw:TZ,ta:IN,te:IN,tg:TJ,th:TH,ti:ER,tk:TM,tl:PH,tn:BW,to:TO,tr:TR,ts:ZA,tt:RU,tw:GH,ty:PF,ug:CN,uk:UA,ur:PK,uz:UZ,ve:ZA,vi:VN,vo:,wa:BE,wo:SN,xh:ZA,yi:IL,yo:NG,za:CN,zh:CN,zu:ZA';
+const LC='aa:ET:афарский|ab:GE:абхазский|ae:IR:авестийский|af:ZA:африкаанс|ak:GH:акан|am:ET:амхарский|an:ES:арагонский|ar:SA:арабский|as:IN:ассамский|av:RU:аварский|ay:BO:аймара|az:AZ:азербайджанский|ba:RU:башкирский|be:BY:белорусский|bg:BG:болгарский|bh:IN:бихари|bi:VU:бислама|bm:ML:бамбара|bn:BD:бенгальский|bo:CN:тибетский|br:FR:бретонский|bs:BA:боснийский|ca:ES:каталанский|ce:RU:чеченский|ch:GU:чаморро|co:FR:корсиканский|cr:CA:кри|cs:CZ:чешский|cu:RU:церковнославянский|cv:RU:чувашский|cy:GB:валлийский|da:DK:датский|de:DE:немецкий|dv:MV:мальдивский|dz:BT:дзонг-кэ|ee:GH:эве|el:GR:греческий|en:GB:английский|eo::эсперанто|es:ES:испанский|et:EE:эстонский|eu:ES:баскский|fa:IR:персидский|ff:SN:фула|fi:FI:финский|fj:FJ:фиджийский|fo:FO:фарерский|fr:FR:французский|fy:NL:фризский|ga:IE:ирландский|gd:GB:шотландский гэльский|gl:ES:галисийский|gn:PY:гуарани|gu:IN:гуджарати|gv:IM:мэнский|ha:NG:хауса|he:IL:иврит|hi:IN:хинди|ho:PG:хири-моту|hr:HR:хорватский|ht:HT:гаитянский|hu:HU:венгерский|hy:AM:армянский|hz:NA:гереро|ia::интерлингва|id:ID:индонезийский|ie::интерлингве|ig:NG:игбо|ii:CN:носу|ik:US:инупиак|io::идо|is:IS:исландский|it:IT:итальянский|iu:CA:инуктитут|ja:JP:японский|jv:ID:яванский|ka:GE:грузинский|kg:CD:конго|ki:KE:кикуйю|kj:AO:кваньяма|kk:KZ:казахский|kl:GL:гренландский|km:KH:кхмерский|kn:IN:каннада|ko:KR:корейский|kr:NG:канури|ks:IN:кашмири|ku:IQ:курдский|kv:RU:коми|kw:GB:корнский|ky:KG:киргизский|la:VA:латинский|lb:LU:люксембургский|lg:UG:ганда|li:NL:лимбургский|ln:CD:лингала|lo:LA:лаосский|lt:LT:литовский|lu:CD:луба-катанга|lv:LV:латышский|mg:MG:малагасийский|mh:MH:маршалльский|mi:NZ:маори|mk:MK:македонский|ml:IN:малаялам|mn:MN:монгольский|mr:IN:маратхи|ms:MY:малайский|mt:MT:мальтийский|my:MM:бирманский|na:NR:науру|nb:NO:норвежский букмол|nd:ZW:северный ндебеле|ne:NP:непальский|ng:NA:ндонга|nl:NL:нидерландский|nn:NO:нюнорск|no:NO:норвежский|nr:ZA:южный ндебеле|nv:US:навахо|ny:MW:ньянджа|oc:FR:окситанский|oj:CA:оджибве|om:ET:оромо|or:IN:ория|os:RU:осетинский|pa:IN:панджаби|pi:IN:пали|pl:PL:польский|ps:AF:пушту|pt:PT:португальский|qu:PE:кечуа|rm:CH:романшский|rn:BI:рунди|ro:RO:румынский|ru:RU:русский|rw:RW:киньяруанда|sa:IN:санскрит|sc:IT:сардинский|sd:PK:синдхи|se:NO:северносаамский|sg:CF:санго|si:LK:сингальский|sk:SK:словацкий|sl:SI:словенский|sm:WS:самоанский|sn:ZW:шона|so:SO:сомалийский|sq:AL:албанский|sr:RS:сербский|ss:SZ:свази|st:LS:сесото|su:ID:сунданский|sv:SE:шведский|sw:TZ:суахили|ta:IN:тамильский|te:IN:телугу|tg:TJ:таджикский|th:TH:тайский|ti:ER:тигринья|tk:TM:туркменский|tl:PH:тагальский|tn:BW:тсвана|to:TO:тонганский|tr:TR:турецкий|ts:ZA:тсонга|tt:RU:татарский|tw:GH:тви|ty:PF:таитянский|ug:CN:уйгурский|uk:UA:украинский|ur:PK:урду|uz:UZ:узбекский|ve:ZA:венда|vi:VN:вьетнамский|vo::волапюк|wa:BE:валлонский|wo:SN:волоф|xh:ZA:коса|yi:IL:идиш|yo:NG:йоруба|za:CN:чжуанский|zh:CN:китайский|zu:ZA:зулу';
+const POP=['ru','en','uk','be','kk','uz','az','hy','ka','de','fr','es','it','pt','pl','tr','ar','zh','ja','ko','hi'];
 const flagOf=cc=>cc?String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0))):'🌍';
 const norm=s=>(s||'').toLowerCase().replace(/ё/g,'е');
 let LANGS=null;
 function langs(){
   if(LANGS)return LANGS;
-  let dn=null;
-  try{dn=new Intl.DisplayNames(['ru'],{type:'language'})}catch(e){}
-  LANGS=LC.split(',').map(s=>{
+  let en=null;
+  try{en=new Intl.DisplayNames(['en'],{type:'language'})}catch(e){}
+  LANGS=LC.split('|').map(s=>{
     const a=s.split(':'),code=a[0],cc=a[1]||'';
-    let name=code,nat=code;
-    try{if(dn)name=dn.of(code)||code}catch(e){}
-    try{nat=new Intl.DisplayNames([code],{type:'language'}).of(code)||name}catch(e){nat=name}
-    name=name.charAt(0).toUpperCase()+name.slice(1);
-    return {code,cc,name,nat,flag:flagOf(cc),key:norm(name+' '+nat+' '+code)};
-  }).sort((x,y)=>x.name.localeCompare(y.name,'ru'));
+    const name=a[2].charAt(0).toUpperCase()+a[2].slice(1);
+    let e='';
+    try{if(en)e=en.of(code)||''}catch(x){}
+    return {code,cc,name,flag:flagOf(cc),key:norm(name+' '+e+' '+code)};
+  });
+  LANGS.sort((x,y)=>{
+    const i=POP.indexOf(x.code),j=POP.indexOf(y.code);
+    if(i>=0||j>=0){if(i<0)return 1;if(j<0)return -1;return i-j}
+    return x.name.localeCompare(y.name,'ru');
+  });
   return LANGS;
 }
 const langByCode=c=>langs().find(l=>l.code===c)||null;
@@ -121,11 +126,11 @@ function showRegistration(prev){
     lang.value=cur?cur.flag+' '+cur.name:'';
     const render=q=>{
       const n=norm(q.trim());
-      const items=langs().filter(l=>!n||l.key.indexOf(n)>=0).slice(0,80);
+      const items=langs().filter(l=>!n||l.key.indexOf(n)>=0);
       list.innerHTML='';
       items.forEach(l=>{
         const d=document.createElement('div');
-        d.textContent=l.flag+'  '+l.name+(l.nat&&l.nat!==l.name?' · '+l.nat:'');
+        d.textContent=l.flag+'  '+l.name;
         d.onclick=()=>{
           code=l.code;
           lang.value=l.flag+' '+l.name;
