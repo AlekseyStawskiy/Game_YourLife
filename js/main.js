@@ -234,22 +234,26 @@ function findPath(sx,sz,gx,gz){
   return out;
 }
 
-let hero=null,spr=null,path=[],walkT=0,facing=1;
+let hero=null,spr=null,bm=null,path=[],walkT=0,facing=1;
 function setHero(g){
   hero=g;
   spr=g.children.find(o=>o.isSprite)||null;
-  if(spr){
-    spr.material.depthTest=false;
-    spr.material.depthWrite=false;
-    spr.material.needsUpdate=true;
-    spr.renderOrder=10;
+  if(spr&&spr.material.map){
+    const w=spr.scale.x,h=spr.scale.y*1.18;
+    const geo=new THREE.PlaneGeometry(w,h);
+    geo.translate(0,h/2,0);
+    const m=new THREE.MeshBasicMaterial({map:spr.material.map,transparent:true,alphaTest:0.3,side:THREE.DoubleSide,color:0xe6e6f0});
+    bm=new THREE.Mesh(geo,m);
+    bm.rotation.order='YXZ';
+    g.add(bm);
+    spr.visible=false;
   }
   g.scale.setScalar(HERO_SCALE);
 }
 function setFacing(f){
-  if(!spr||!spr.material.map||f===facing)return;
+  if(!bm||!bm.material.map||f===facing)return;
   facing=f;
-  const t=spr.material.map;
+  const t=bm.material.map;
   t.repeat.x=f;
   t.offset.x=f>0?0:1;
 }
@@ -364,7 +368,8 @@ function loop(){
   if(Math.abs(cam.zoom-zoomGoal)>1e-3){cam.zoom+=(zoomGoal-cam.zoom)*0.2;cam.updateProjectionMatrix();ch=true}
   if(Math.abs(ang-angGoal)>1e-3){ang+=(angGoal-ang)*0.2;ch=true}
   if(ch)placeCam();
-  if(hero&&spr){
+  if(hero&&bm){
+    bm.rotation.y=Math.atan2(Math.cos(ang),Math.sin(ang));
     if(path.length){
       const t=path[0];
       const dx=t[0]-hero.position.x,dz=t[1]-hero.position.z;
@@ -379,11 +384,11 @@ function loop(){
         hero.position.z+=dz/dist*step;
       }
       walkT+=dt;
-      spr.position.y=Math.abs(Math.sin(walkT*8))*0.08;
-      spr.material.rotation=Math.sin(walkT*8)*0.05;
+      bm.position.y=Math.abs(Math.sin(walkT*8))*0.08;
+      bm.rotation.z=Math.sin(walkT*8)*0.05;
     }else{
-      spr.position.y*=0.6;
-      spr.material.rotation*=0.6;
+      bm.position.y*=0.6;
+      bm.rotation.z*=0.6;
     }
   }
   renderer.render(scene,cam);
