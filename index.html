@@ -15,14 +15,48 @@ window.onerror=function(m,s,l,c){showErr('ОШИБКА: '+m+' ('+(s||'').split('
 window.addEventListener('unhandledrejection',function(e){showErr('ОШИБКА: '+((e.reason&&(e.reason.code||e.reason.message))||e.reason))});
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
 </head>
 <body>
 <div id="app"></div>
-<div id="loader"><h1>Your Life</h1><div class="bar"><i></i></div><p>Загрузка…</p></div>
+<div id="loader">
+<div class="bg"></div>
+<img class="art" src="3858.png" alt="Your Life" onerror="this.style.display='none';document.getElementById('lt').style.display='block'">
+<h1 id="lt">Your Life</h1>
+<div class="lb">
+<div id="ltext">Загрузка…</div>
+<div class="track"><div id="lfill"></div></div>
+<div id="lpct">0%</div>
+</div>
+</div>
+<script>
+(function(){
+  var cur=0,tgt=55,txt='Загрузка…';
+  function ui(){
+    var f=document.getElementById('lfill'),p=document.getElementById('lpct'),t=document.getElementById('ltext');
+    if(f)f.style.width=cur+'%';
+    if(p)p.textContent=Math.round(cur)+'%';
+    if(t)t.textContent=txt;
+  }
+  window.__p=function(a,t){
+    tgt=a;
+    if(t)txt=t;
+    if(a>=100)cur=100;
+    ui();
+  };
+  setInterval(function(){
+    if(cur<tgt){
+      cur+=Math.max(0.3,(tgt-cur)*0.06);
+      if(cur>tgt)cur=tgt;
+      ui();
+    }
+  },80);
+  ui();
+})();
+</script>
 <div id="auth"><div class="card">
 <h2>Вход</h2>
 <label>Почта</label>
@@ -45,6 +79,6 @@ window.addEventListener('unhandledrejection',function(e){showErr('ОШИБКА: 
 <button id="go">Начать</button>
 </div></div>
 <div id="hud"></div>
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

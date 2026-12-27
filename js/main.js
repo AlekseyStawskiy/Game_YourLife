@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {boot} from './profile.js?v=5';
+import {boot} from './profile.js?v=6';
 
 const app=document.getElementById('app');
 const renderer=new THREE.WebGLRenderer({antialias:true});

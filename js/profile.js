@@ -7,6 +7,7 @@ import {firebaseConfig} from './firebase-config.js?v=5';
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand()}catch(e){}}
 const $=id=>document.getElementById(id);
+const P=(a,t)=>{if(window.__p)window.__p(a,t)};
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
@@ -77,7 +78,7 @@ function makeCharacter(p){
 function hideLoader(){
   const l=$('loader');
   l.classList.add('hide');
-  setTimeout(()=>{l.style.display='none'},500);
+  setTimeout(()=>{l.style.display='none'},700);
 }
 
 function showRegistration(){
@@ -118,14 +119,17 @@ function showRegistration(){
 export async function boot(scene){
   const t0=Date.now();
   let user=null,p=null,fail=null;
+  P(60,'Вход в аккаунт…');
   try{
     user=await waitUser();
+    P(85,'Загрузка героя…');
     if(user){
       const s=await getDoc(doc(db,'users',user.uid));
       if(s.exists())p=s.data();
     }
   }catch(e){fail=e}
-  const wait=Math.max(0,900-(Date.now()-t0));
+  P(100,'Готово');
+  const wait=Math.max(700,2200-(Date.now()-t0));
   await new Promise(r=>setTimeout(r,wait));
   hideLoader();
   if(fail){throw fail}
