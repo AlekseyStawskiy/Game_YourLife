@@ -4,6 +4,7 @@ const {getWallet,ensureWallet}=await import('./economy.js?v='+V);
 const {casinoCall,MINBET,MAXBET}=await import('./casino-server.js?v='+V);
 const {makeSlots}=await import('./casino-slots.js?v='+V);
 const {makeBlackjack}=await import('./casino-bj.js?v='+V);
+const {makeDice}=await import('./casino-dice.js?v='+V);
 
 const L={
   ru:{bet:'Ставка',spin:'Крутить',roll:'Бросить',deal:'Раздать',hit:'Ещё',stand:'Хватит',dbl:'Удвоить',win:'Выигрыш',lose:'Не повезло',push:'Ничья',nochips:'Не хватает $',note:'Игра на ваши игровые $. Ставка от $50 до $1 000 000. Результат определяет сервер.',err:'Нет связи с сервером, ставка не принята. Попробуйте ещё раз',betrange:'Ставка от $50 до $1 000 000',pair:'пара = ставка назад',red:'Красное',black:'Чёрное',even:'Чёт',odd:'Нечёт',pickbet:'Выберите ставку на столе',less:'Меньше 7',seven:'Ровно 7',more:'Больше 7',bj:'Блэкджек!',bust:'Перебор',dealer:'Дилер',you:'Вы',spinwheel:'Крутить колесо',g_slots:'Слоты',g_blackjack:'Блэкджек',g_roulette:'Рулетка',g_dice:'Кости',g_wheel:'Колесо фортуны',pickside:'Выберите исход',undo:'Отмена',clr:'Очистить',rep:'Повторить',tot:'Всего',place:'Ставьте фишки на стол',noter:'Игра на ваши игровые $. На каждую позицию от $50 до $1 000 000, позиций сколько угодно. Результат определяет сервер.',fsLeft:'Осталось',fsTotal:'Бонус',fsEnd:'Бонус завершён',bonus:'БОНУС!',fs10:'10 бесплатных вращений',x2:'все выигрыши ×2',retrig:'+5 вращений!',sinfo:'Поле 4×3, 5 линий. 3 или 4 одинаковых символа подряд слева направо. Множитель ставки: 3 / 4 в ряд. 👑 три и больше в любом месте = бонус.'},
@@ -406,63 +407,7 @@ function gRoulette(c){
 }
 
 function gDice(c){
-  const F=['⚀','⚁','⚂','⚃','⚄','⚅'];
-  let side=null;
-  const row=el('div','display:flex;gap:16px');
-  const dd=[0,1].map(()=>{
-    const d=el('div','width:96px;height:96px;border-radius:16px;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:76px;box-shadow:0 0 20px rgba(255,255,255,0.3)',F[rnd(6)]);
-    row.appendChild(d);
-    return d;
-  });
-  const sum=el('div','font:800 30px sans-serif;color:#ffd24a','');
-  const out=el('div','font:700 20px sans-serif;min-height:28px;text-align:center');
-  const OPT=[['less',tr('less'),2.2],['seven',tr('seven'),5],['more',tr('more'),2.2]];
-  const sides=el('div','display:flex;gap:8px;width:100%;max-width:420px');
-  const sb=[];
-  OPT.forEach(o=>{
-    const b=el('button',BTN+';flex:1',o[1]+' ×'+o[2]);
-    b.onclick=()=>{
-      if(c.locked)return;
-      side=o;
-      sb.forEach(x=>{x.style.outline='none'});
-      b.style.outline='3px solid #ffd24a';
-    };
-    sb.push(b);
-    sides.appendChild(b);
-  });
-  const go=el('button',MAIN,tr('roll'));
-  go.onclick=async()=>{
-    if(c.locked)return;
-    if(!side){out.style.color='#ffd24a';out.textContent=tr('pickside');return}
-    if(!c.can()){out.style.color='#ff9a9a';out.textContent=tr('nochips');return}
-    const b=c.bet,o=side;
-    c.locked=true;
-    go.disabled=true;
-    out.textContent='';
-    const iv=setInterval(()=>{dd.forEach(d=>{d.textContent=F[rnd(6)]})},80);
-    const rs=await Promise.all([c.call({game:'dice',bet:b,choice:o[0]}),delay(1300)]);
-    const r=rs[0];
-    clearInterval(iv);
-    if(!r||!r.ok){
-      showErr(out,r);
-      c.locked=false;
-      go.disabled=false;
-      return;
-    }
-    dd[0].textContent=F[r.result.dice[0]];
-    dd[1].textContent=F[r.result.dice[1]];
-    sum.textContent=String(r.result.sum);
-    c.apply(r);
-    showRes(out,r.pay,b);
-    c.locked=false;
-    go.disabled=false;
-  };
-  c.body.appendChild(row);
-  c.body.appendChild(sum);
-  c.body.appendChild(out);
-  c.body.appendChild(sides);
-  c.body.appendChild(betBar(c));
-  c.body.appendChild(go);
+  makeDice(c,{el,tr,fmt,delay,rnd,MAIN,BTN,betBar,showErr,showRes});
 }
 
 function gWheel(c){
