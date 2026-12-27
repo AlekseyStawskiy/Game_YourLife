@@ -10,6 +10,7 @@ const {showLobby,hideLobby}=await import('./lobby.js?v='+V);
 const {ensureWallet,getWallet,onWallet}=await import('./economy.js?v='+V);
 const {buildHud,setWallet}=await import('./hud.js?v='+V);
 const {openJobs}=await import('./jobs.js?v='+V);
+const {openShiftMenu}=await import('./shift.js?v='+V);
 
 const P=(a,txt)=>{if(window.__p)window.__p(a,txt)};
 
@@ -74,6 +75,13 @@ export async function boot(scene){
 
   await ensureWallet();
   setWallet(getWallet());
+
+  if(window.game){
+    window.game.onCheckpoint=loc=>{
+      if(loc!=='restaurant')return;
+      openShiftMenu(()=>{if(window.game)window.game.walkTo(2.2,0.4)});
+    };
+  }
 
   const openLobby=()=>showLobby(p,{
     onEnter:()=>goTo('home'),

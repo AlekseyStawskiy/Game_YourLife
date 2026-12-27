@@ -41,7 +41,7 @@ let ang=Math.PI/4,angGoal=ang;
 const target=new THREE.Vector3(0,1.3,0);
 const goalT=new THREE.Vector3(0,1.3,0);
 let zoomGoal=1;
-let hero=null,spr=null,bm=null,path=[],walkT=0,facing=1;
+let hero=null,spr=null,bm=null,path=[],walkT=0,facing=1,inCp=false;
 const LOCS={};
 let cur=null;
 
@@ -69,6 +69,7 @@ function setLoc(id){
   if(cur)cur.root.visible=false;
   cur=d;
   d.root.visible=true;
+  inCp=false;
   if(hero){
     hero.position.set(d.spawn[0],0.06,d.spawn[1]);
     path=[];
@@ -250,7 +251,8 @@ window.game={
   },
   walkTo,
   setLocation:setLoc,
-  getLocation:()=>cur?cur.id:null
+  getLocation:()=>cur?cur.id:null,
+  onCheckpoint:null
 };
 let last=performance.now();
 function loop(){
@@ -284,6 +286,17 @@ function loop(){
     }else{
       bm.position.y*=0.6;
       bm.rotation.z*=0.6;
+    }
+  }
+  if(hero&&cur&&cur.checkpoint){
+    const d=Math.hypot(hero.position.x-cur.checkpoint.x,hero.position.z-cur.checkpoint.z);
+    if(d<0.5){
+      if(!inCp){
+        inCp=true;
+        if(window.game&&window.game.onCheckpoint)window.game.onCheckpoint(cur.id);
+      }
+    }else if(d>0.9){
+      inCp=false;
     }
   }
   renderer.render(scene,cam);
