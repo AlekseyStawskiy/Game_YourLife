@@ -5,21 +5,46 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Your Life</title>
 <script>
-window.onerror=function(m,s,l,c){
+function showErr(t){
   var d=document.createElement('div');
   d.style.cssText='position:fixed;left:0;top:0;right:0;z-index:99999;background:#900;color:#fff;padding:10px;font:14px monospace;word-break:break-all';
-  d.textContent='ОШИБКА: '+m+' ('+(s||'').split('/').pop()+' '+l+':'+c+')';
+  d.textContent=t;
   document.documentElement.appendChild(d);
-};
+}
+window.onerror=function(m,s,l,c){showErr('ОШИБКА: '+m+' ('+(s||'').split('/').pop()+' '+l+':'+c+')')};
+window.addEventListener('unhandledrejection',function(e){showErr('ОШИБКА: '+((e.reason&&(e.reason.code||e.reason.message))||e.reason))});
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=5">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
 </head>
 <body>
 <div id="app"></div>
-<script type="module" src="js/main.js?v=3"></script>
+<div id="loader"><h1>Your Life</h1><div class="bar"><i></i></div><p>Загрузка…</p></div>
+<div id="auth"><div class="card">
+<h2>Вход</h2>
+<label>Почта</label>
+<input id="email" type="email" autocomplete="email">
+<label>Пароль</label>
+<input id="pass" type="password" autocomplete="current-password">
+<div id="aerr"></div>
+<button id="login" class="main">Войти</button>
+<button id="signup" class="alt">Создать аккаунт</button>
+</div></div>
+<div id="reg"><div class="card">
+<h2>Создай героя</h2>
+<label>Ник</label>
+<input id="nick" maxlength="16" autocomplete="off">
+<label>Пол</label>
+<div class="row"><button data-g="m" class="on">Мужчина</button><button data-g="f">Женщина</button></div>
+<label>Цвет одежды</label>
+<div id="swatches"></div>
+<div id="err"></div>
+<button id="go">Начать</button>
+</div></div>
+<div id="hud"></div>
+<script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>
