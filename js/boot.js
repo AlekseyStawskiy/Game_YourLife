@@ -7,10 +7,11 @@ const {waitUser,showAuth,loadProfile,writeProfile,setCurrent}=await import('./au
 const {showRegistration,createHero,SPOT,PROFILE_V}=await import('./registration.js?v='+V);
 const {openProfile}=await import('./profile.js?v='+V);
 const {showLobby,hideLobby}=await import('./lobby.js?v='+V);
+const {ensureWallet,getWallet,onWallet}=await import('./economy.js?v='+V);
+const {buildHud,setWallet}=await import('./hud.js?v='+V);
+const {openJobs}=await import('./jobs.js?v='+V);
 
 const P=(a,txt)=>{if(window.__p)window.__p(a,txt)};
-const CAP='font-size:12px;font-weight:700;letter-spacing:.3px;color:#fff;text-shadow:0 1px 4px #000,0 0 8px rgba(110,185,255,.85)';
-const GRP='display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer';
 
 function hideLoader(){
   const l=$('loader');
@@ -45,6 +46,7 @@ export async function boot(scene){
     p=await loadProfile(user);
   }
   setCurrent(user);
+  onWallet(setWallet);
   if(p&&p.ui&&LMAP[p.ui])await setUI(p.ui);
   const hasHero=!!(p&&p.v>=3&&p.gender);
   const hasNew=!!(p&&p.v===PROFILE_V&&p.birth&&p.country&&p.ui&&LMAP[p.ui]);
@@ -67,51 +69,10 @@ export async function boot(scene){
   const H=await getHead(p.gender,p.head);
   const avatar=avatarURL(H);
 
-  const hud=$('hud');
-  hud.innerHTML='';
-  hud.style.gap='14px';
+  await ensureWallet();
+  setWallet(getWallet());
 
-  const prof=document.createElement('div');
-  prof.style.cssText=GRP;
-  let av;
-  if(avatar){
-    av=document.createElement('img');
-    av.src=avatar;
-    av.alt='';
-  }else{
-    av=document.createElement('div');
-    av.className='hb';
-    av.textContent=(p.name||'?').slice(0,1).toUpperCase();
-  }
-  const cap=document.createElement('div');
-  cap.id='hudcap';
-  cap.style.cssText=CAP;
-  cap.textContent=t('profile');
-  prof.appendChild(av);
-  prof.appendChild(cap);
-  prof.onclick=()=>openProfile(p,H);
-  hud.appendChild(prof);
-
-  const mp=document.createElement('div');
-  mp.style.cssText=GRP;
-  const mb=document.createElement('div');
-  mb.className='hb';
-  mb.style.fontSize='28px';
-  mb.textContent='🌍';
-  const mcap=document.createElement('div');
-  mcap.id='hmapcap';
-  mcap.style.cssText=CAP;
-  mcap.textContent=t('map');
-  mp.appendChild(mb);
-  mp.appendChild(mcap);
-  mp.onclick=()=>showLobby(p,enterHome);
-  hud.appendChild(mp);
-
-  const n=document.createElement('span');
-  n.textContent=p.name;
-  n.style.display='none';
-  hud.appendChild(n);
-  hud.style.display='flex';
-
-  showLobby(p,enterHome);
+  const openLobby=()=>showLobby(p,{onEnter:enterHome,onWork:openJobs});
+  buildHud({p,avatar,onProfile:()=>openProfile(p,H),onMap:openLobby});
+  openLobby();
 }

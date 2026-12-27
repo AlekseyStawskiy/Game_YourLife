@@ -40,18 +40,21 @@ async function gtr(text,code){
 
 export async function loadTr(code){
   if(IDX[code]!==undefined||TR[code])return;
+  let out={};
   try{
     const c=localStorage.getItem(TRK+code);
-    if(c){TR[code]=JSON.parse(c);return}
+    if(c)out=JSON.parse(c);
   }catch(e){}
-  const keys=Object.keys(DICT),out={};
-  for(let i=0;i<keys.length;i+=8){
-    await Promise.all(keys.slice(i,i+8).map(async k=>{
+  const all=Object.keys(DICT);
+  const miss=all.filter(k=>!out[k]);
+  if(!miss.length){TR[code]=out;return}
+  for(let i=0;i<miss.length;i+=8){
+    await Promise.all(miss.slice(i,i+8).map(async k=>{
       try{out[k]=await gtr(DICT[k].split('|')[1],code)}catch(e){}
     }));
   }
   TR[code]=out;
-  if(Object.keys(out).length>keys.length*0.8){
+  if(Object.keys(out).length>all.length*0.8){
     try{localStorage.setItem(TRK+code,JSON.stringify(out))}catch(e){}
   }
 }

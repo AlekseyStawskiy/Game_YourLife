@@ -13,6 +13,8 @@ const db=getFirestore(app);
 
 let curUser=null;
 export const setCurrent=u=>{curUser=u};
+export const getDb=()=>db;
+export const getUid=()=>curUser?curUser.uid:null;
 
 const ERRK={
   'auth/invalid-email':'e_email','auth/missing-password':'e_fill','auth/weak-password':'e_weak',

@@ -6,7 +6,10 @@ const {sheet,BTN}=await import('./util.js?v='+V);
 const {homesOf}=await import('./locations.js?v='+V);
 
 const EARTH='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/earth_atmos_2048.jpg';
-const PLACES=[{id:'home',icon:'🏠',lat:53.9,lon:27.6}];
+const PLACES=[
+  {id:'home',icon:'🏠',lat:53.9,lon:27.6},
+  {id:'work',icon:'💼',lat:40,lon:52}
+];
 const D=Math.PI/180;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ll=(lat,lon,r)=>new THREE.Vector3(r*Math.cos(lat*D)*Math.cos(lon*D),r*Math.sin(lat*D),-r*Math.cos(lat*D)*Math.sin(lon*D));
@@ -101,7 +104,7 @@ function openHomes(p,onEnter){
   });
 }
 
-export function showLobby(p,onEnter){
+export function showLobby(p,cb){
   hideLobby();
   const root=document.createElement('div');
   root.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:15;background:radial-gradient(ellipse at 50% 40%,#10204a 0%,#070b1e 55%,#02030a 100%);touch-action:none;-webkit-user-select:none;user-select:none';
@@ -192,15 +195,17 @@ export function showLobby(p,onEnter){
   const wp=new THREE.Vector3();
   const tap=(cx,cy)=>{
     const r=el.getBoundingClientRect();
+    let best=null,bd=64;
     for(const mk of markers){
       mk.m.getWorldPosition(wp);
       wp.project(camera);
       const px=r.left+(wp.x*0.5+0.5)*r.width,py=r.top+(-wp.y*0.5+0.5)*r.height;
-      if(Math.hypot(cx-px,cy-py)<64){
-        if(mk.pl.id==='home')openHomes(p,onEnter);
-        return;
-      }
+      const d=Math.hypot(cx-px,cy-py);
+      if(d<bd){bd=d;best=mk}
     }
+    if(!best)return;
+    if(best.pl.id==='home')openHomes(p,cb.onEnter);
+    else if(best.pl.id==='work'&&cb.onWork)cb.onWork();
   };
   el.addEventListener('pointerdown',e=>{
     dragging=true;lx=sx=e.clientX;ly=sy=e.clientY;st=performance.now();moved=false;

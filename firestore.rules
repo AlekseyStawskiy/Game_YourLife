@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function shiftPath(uid) {
+      return /databases/$(database)/documents/shifts/$(uid);
+    }
+    function walletPath(uid) {
+      return /databases/$(database)/documents/wallets/$(uid);
+    }
+    function levelFor(n) {
+      return n >= 40 ? 5 : (n >= 30 ? 4 : (n >= 20 ? 3 : (n >= 10 ? 2 : 1)));
+    }
+    function minLevel(job) {
+      return job == 'restaurant' ? 1 : 99;
+    }
+    function payFor(ms) {
+      return ms < 120000 ? 0 : (ms <= 180000 ? 100 : (ms <= 300000 ? 70 : 40));
+    }
+    function shiftMs(uid) {
+      return getAfter(shiftPath(uid)).data.endedAt.toMillis() - get(shiftPath(uid)).data.startedAt.toMillis();
+    }
+    function walletLevel(uid) {
+      return exists(walletPath(uid)) ? get(walletPath(uid)).data.level : 1;
+    }
+    function isStart(uid) {
+      return request.resource.data.keys().hasOnly(['job', 'active', 'startedAt'])
+        && request.resource.data.active == true
+        && request.resource.data.startedAt == request.time
+        && minLevel(request.resource.data.job) <= walletLevel(uid);
+    }
+    function isFinish() {
+      return resource.data.active == true
+        && request.resource.data.keys().hasOnly(['job', 'active', 'startedAt', 'endedAt'])
+        && request.resource.data.active == false
+        && request.resource.data.endedAt == request.time
+        && request.resource.data.job == resource.data.job
+        && request.resource.data.startedAt == resource.data.startedAt;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn(uid);
+      allow create, update: if signedIn(uid)
+        && !request.resource.data.keys().hasAny(['usd', 'stars', 'level', 'shifts', 'wallet', 'homes']);
+    }
+
+    match /wallets/{uid} {
+      allow read: if signedIn(uid);
+      allow create: if signedIn(uid)
+        && request.resource.data.keys().hasOnly(['usd', 'shifts', 'level'])
+        && request.resource.data.usd == 0
+        && request.resource.data.shifts == 0
+        && request.resource.data.level == 1;
+      allow update: if signedIn(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'shifts', 'level'])
+        && request.resource.data.shifts == resource.data.shifts + 1
+        && request.resource.data.level == levelFor(request.resource.data.shifts)
+        && ((request.resource.data.usd - resource.data.usd) in [40, 70, 100])
+        && (request.resource.data.usd - resource.data.usd) <= payFor(shiftMs(uid))
+        && get(shiftPath(uid)).data.active == true
+        && getAfter(shiftPath(uid)).data.active == false
+        && getAfter(shiftPath(uid)).data.endedAt == request.time;
+    }
+
+    match /shifts/{uid} {
+      allow read: if signedIn(uid);
+      allow create: if signedIn(uid) && isStart(uid);
+      allow update: if signedIn(uid) && (isStart(uid) || isFinish());
+    }
+  }
+}
