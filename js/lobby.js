@@ -81,14 +81,33 @@ export function hideLobby(){
   S=null;
 }
 
+function homeIcon(h){
+  const box=document.createElement('span');
+  if(h.img){
+    box.style.cssText='flex:none;width:72px;height:96px;border-radius:10px;overflow:hidden;border:1px solid rgba(110,185,255,0.55);background:#0a0f1e;display:flex;align-items:center;justify-content:center';
+    const im=document.createElement('img');
+    im.alt=h.name;
+    im.src=encodeURI(h.img)+'?v='+V;
+    im.style.cssText='display:block;width:100%;height:100%;object-fit:cover';
+    im.onerror=()=>{
+      if(im.parentNode)im.parentNode.removeChild(im);
+      box.textContent=h.icon||'🏠';
+      box.style.fontSize='32px';
+    };
+    box.appendChild(im);
+  }else{
+    box.textContent=h.icon||'🏠';
+    box.style.cssText='flex:none;width:72px;display:flex;align-items:center;justify-content:center;font-size:44px;line-height:1';
+  }
+  return box;
+}
+
 function openHomes(p,onEnter){
   const sh=sheet(t('my_homes'));
   homesOf(p).forEach(h=>{
     const b=document.createElement('button');
     b.style.cssText=BTN+';display:flex;align-items:center;gap:14px';
-    const ico=document.createElement('span');
-    ico.textContent=h.icon||'🏠';
-    ico.style.cssText='font-size:32px;line-height:1';
+    const ico=homeIcon(h);
     const col=document.createElement('span');
     col.style.cssText='display:flex;flex-direction:column;gap:3px';
     const nm=document.createElement('span');
