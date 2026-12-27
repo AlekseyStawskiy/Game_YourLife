@@ -14,6 +14,7 @@ const tr=k=>{
   const d=L[getUI()]||L.en;
   return d[k]!==undefined?d[k]:L.en[k];
 };
+const descOf=h=>(h.desc&&(h.desc[getUI()]||h.desc.en))||tr('d_'+h.id)||'';
 const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 
 function el(tag,css,txt){
@@ -47,7 +48,7 @@ export function buildShop(body){
         c.appendChild(im);
       }
       c.appendChild(el('div','font:700 19px sans-serif',(h.icon||'🏠')+' '+h.name));
-      c.appendChild(el('div','font:500 13px sans-serif;color:#9fb0e8;line-height:1.4',tr('d_'+h.id)));
+      c.appendChild(el('div','font:500 13px sans-serif;color:#9fb0e8;line-height:1.4',descOf(h)));
       if(price!==null)c.appendChild(el('div','font:700 18px sans-serif;color:#ffd166','💵 '+fmt(price)));
       const msg=el('div','font:600 13px sans-serif;color:#ff9a9a');
       const owned=()=>{const w=getWallet();return !!(w.homes&&w.homes[h.id]===true)};

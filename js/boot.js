@@ -40,7 +40,8 @@ function goTo(loc){
 const fieldsOk=p=>!!(p&&p.v===PROFILE_V&&p.gender&&p.birth&&p.country&&p.ui&&LMAP[p.ui]);
 const isReady=p=>fieldsOk(p)&&!!p.nickKey&&p.nickKey===nickKey(p.name||'');
 
-const AWAY={garden:[-0.8,2.0],home:[0.0,0.2],neon_loft:[0.2,0.6]};
+const AWAY={garden:[-0.8,2.0],home:[0.0,0.2],neon_loft:[0.2,0.6],crimson_den:[0.8,0.8]};
+const HOME_LOCS=['home','neon_loft','crimson_den'];
 
 export async function boot(scene){
   const t0=Date.now();
@@ -125,7 +126,7 @@ export async function boot(scene){
       };
       if(loc==='restaurant')openShiftMenu(away);
       else if(loc==='garden')openGardenMenu(away);
-      else if(loc==='home'||loc==='neon_loft')openDesktop({name:p.name,email:user.email||'',onProfile:()=>openProfile(p,H),onClose:away});
+      else if(HOME_LOCS.indexOf(loc)>=0)openDesktop({name:p.name,email:user.email||'',onProfile:()=>openProfile(p,H),onClose:away});
     };
   }
 
