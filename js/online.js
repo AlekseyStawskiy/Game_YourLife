@@ -8,6 +8,7 @@ const {getUI}=await import('./i18n.js?v='+V);
 const SB_URL='https://hjxmgesnhnrtzxhxyshe.supabase.co';
 const SB_KEY='sb_publishable_'+'BPGk7qmourugUzWD8LL7oQ_P7CraCbV';
 const PUBLIC=['restaurant','garden','casino'];
+const HOUSES=['home','neon_loft','crimson_den'];
 const PH={ru:'Сообщение в чат',uk:'Повідомлення в чат',en:'Chat message',de:'Chat-Nachricht',es:'Mensaje al chat'};
 
 let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,SID='';
@@ -51,10 +52,10 @@ function nickColor(s){
   return 'hsl('+(h%360)+',75%,72%)';
 }
 
-function setCol(v){
+function setCol(v,nosave){
   if(!ui)return;
   ui.col=!!v;
-  try{localStorage.setItem('yl_chat_col',v?'1':'0')}catch(e){}
+  if(!nosave){try{localStorage.setItem('yl_chat_col',v?'1':'0')}catch(e){}}
   ui.list.classList.toggle('col',ui.col);
   ui.inp.style.display=ui.col?'none':'';
   ui.btn.style.display=ui.col?'none':'';
@@ -63,10 +64,42 @@ function setCol(v){
   if(!ui.col)ui.list.scrollTop=ui.list.scrollHeight;
 }
 
+function shiftOn(){
+  if(curLoc!=='restaurant')return false;
+  const k=document.body.children;
+  for(let i=0;i<k.length;i++){
+    const s=k[i].style;
+    if(s&&s.position==='fixed'&&s.zIndex==='65')return true;
+  }
+  return false;
+}
+
+function setShiftMode(on){
+  if(!ui||ui.sh===on)return;
+  ui.sh=on;
+  const w=ui.wrap.style;
+  if(on){
+    w.left='12px';
+    w.right='136px';
+    w.top='calc(env(safe-area-inset-top,0px) + 112px)';
+    w.zIndex='66';
+    ui.list.style.maxHeight='140px';
+    ui.prev=ui.col;
+    setCol(true,true);
+  }else{
+    w.left='92px';
+    w.right='10px';
+    w.top='calc(env(safe-area-inset-top,0px) + 62px)';
+    w.zIndex='19';
+    ui.list.style.maxHeight='';
+    setCol(ui.prev,true);
+  }
+}
+
 function chatUI(){
   if(ui)return ui;
   const st=document.createElement('style');
-  st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}#yl-chatlist.col{max-height:none;overflow:hidden}#yl-chatlist.col>div:not(:last-child){display:none}';
+  st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}#yl-chatlist.col{max-height:none!important;overflow:hidden}#yl-chatlist.col>div:not(:last-child){display:none}';
   document.head.appendChild(st);
   const wrap=document.createElement('div');
   wrap.style.cssText='position:fixed;left:92px;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:19;display:none;flex-direction:column;gap:6px;font-family:sans-serif;pointer-events:none';
@@ -94,7 +127,7 @@ function chatUI(){
   document.body.appendChild(wrap);
   btn.onclick=sendChat;
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
-  ui={wrap,list,inp,btn,tg,row,col:false};
+  ui={wrap,list,inp,btn,tg,row,col:false,sh:false,prev:false};
   tg.onclick=()=>setCol(!ui.col);
   let c=false;
   try{c=localStorage.getItem('yl_chat_col')==='1'}catch(e){}
@@ -216,7 +249,7 @@ function sync(channel){
   });
   known.forEach(k=>{
     if(!now.has(k)){
-      g.remoteDel(k);
+      if(g.remoteDel)g.remoteDel(k);
       looks.delete(k);
     }
   });
@@ -227,16 +260,18 @@ function sync(channel){
 async function join(id){
   const t=++tok;
   await leave();
-  if(t!==tok||PUBLIC.indexOf(id)<0)return;
+  const house=HOUSES.indexOf(id)>=0;
+  if(t!==tok||(!house&&PUBLIC.indexOf(id)<0))return;
   const uid=getUid(),g=window.game;
-  if(!uid||!g||!g.remoteSet)return;
+  if(!uid||!g)return;
   if(!SID)SID=uid+'_'+Math.random().toString(36).slice(2,6);
   let c;
   try{c=await client()}catch(e){return}
   if(t!==tok)return;
   curLoc=id;
   chatUI();
-  const channel=c.channel('loc:'+id,{config:{presence:{key:SID},broadcast:{self:false}}});
+  const name=house?'house:'+uid+':'+id:'loc:'+id;
+  const channel=c.channel(name,{config:{presence:{key:SID},broadcast:{self:false}}});
   const track=()=>{
     const p=(g.getPos&&g.getPos())||[0,0];
     const lk=myLook()||{};
@@ -253,7 +288,7 @@ async function join(id){
     .on('presence',{event:'sync'},()=>sync(channel))
     .on('broadcast',{event:'mv'},m=>{
       const d=m&&m.payload;
-      if(!d||d.u===SID||typeof d.u!=='string'||!Array.isArray(d.p))return;
+      if(!d||d.u===SID||typeof d.u!=='string'||!Array.isArray(d.p)||!g.remoteMove)return;
       const pts=d.p.slice(0,16).filter(okPt);
       if(pts.length)g.remoteMove(d.u,pts);
     })
@@ -307,9 +342,11 @@ export function startOnline(){
   clearInterval(vis);
   vis=setInterval(()=>{
     if(!ui)return;
-    const show=!!curLoc&&!document.getElementById('lobby-hint');
+    const sh=shiftOn();
+    setShiftMode(sh);
+    const show=!!curLoc&&(sh||!document.getElementById('lobby-hint'));
     ui.wrap.style.display=show?'flex':'none';
-  },600);
+  },400);
   window.addEventListener('pagehide',()=>{leave()});
   const loc=g.getLocation&&g.getLocation();
   if(loc)join(loc);
