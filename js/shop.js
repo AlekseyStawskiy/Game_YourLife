@@ -1,14 +1,14 @@
 const V=window.__v||'0';
 const {getUI}=await import('./i18n.js?v='+V);
 const {HOMES}=await import('./locations.js?v='+V);
-const {getWallet,buyRoom}=await import('./economy.js?v='+V);
+const {getWallet,buyRoom,priceOf,loadCatalog}=await import('./economy.js?v='+V);
 
 const L={
-  ru:{rooms:'Комнаты',clothes:'Одежда',items:'Предметы',soon:'Скоро здесь появятся товары',buy:'Купить',confirm:'Нажмите ещё раз для покупки',owned:'Куплено ✓',poor:'Не хватает {n} $',fail:'Не удалось купить. Возможно, нужно опубликовать правила Firestore.',ok:'Куплено! Дом появился на карте 🌍 рядом со Standard Home.',d_neon_loft:'Неоновая игровая комната: три монитора, лава-лампы, уютная кровать и пульсирующая подсветка.'},
-  en:{rooms:'Rooms',clothes:'Clothes',items:'Items',soon:'Products will appear here soon',buy:'Buy',confirm:'Tap again to buy',owned:'Owned ✓',poor:'Need {n} $ more',fail:'Purchase failed. The Firestore rules may need publishing.',ok:'Purchased! The home is now on the map 🌍 next to Standard Home.',d_neon_loft:'A neon gaming room: three monitors, lava lamps, a cozy bed and pulsing light strips.'},
-  uk:{rooms:'Кімнати',clothes:'Одяг',items:'Предмети',soon:'Товари з’являться тут незабаром',buy:'Купити',confirm:'Натисни ще раз для покупки',owned:'Куплено ✓',poor:'Бракує {n} $',fail:'Не вдалося купити. Можливо, треба опублікувати правила Firestore.',ok:'Куплено! Дім з’явився на карті 🌍 поруч із Standard Home.',d_neon_loft:'Неонова ігрова кімната: три монітори, лава-лампи, затишне ліжко та пульсуюче підсвічування.'},
-  de:{rooms:'Räume',clothes:'Kleidung',items:'Gegenstände',soon:'Bald gibt es hier Produkte',buy:'Kaufen',confirm:'Zum Kaufen erneut tippen',owned:'Gekauft ✓',poor:'Es fehlen {n} $',fail:'Kauf fehlgeschlagen. Eventuell müssen die Firestore-Regeln veröffentlicht werden.',ok:'Gekauft! Das Haus ist jetzt auf der Karte 🌍 neben Standard Home.',d_neon_loft:'Ein Neon-Gaming-Raum: drei Monitore, Lavalampen, ein gemütliches Bett und pulsierende Lichtbänder.'},
-  es:{rooms:'Habitaciones',clothes:'Ropa',items:'Objetos',soon:'Pronto habrá productos aquí',buy:'Comprar',confirm:'Toca otra vez para comprar',owned:'Comprado ✓',poor:'Faltan {n} $',fail:'La compra falló. Puede que haya que publicar las reglas de Firestore.',ok:'¡Comprado! La casa ya está en el mapa 🌍 junto a Standard Home.',d_neon_loft:'Una sala gamer de neón: tres monitores, lámparas de lava, una cama acogedora y luces pulsantes.'}
+  ru:{rooms:'Комнаты',clothes:'Одежда',items:'Предметы',soon:'Скоро здесь появятся товары',buy:'Купить',confirm:'Нажмите ещё раз для покупки',owned:'Куплено ✓',poor:'Не хватает {n} $',na:'Пока недоступно',fail:'Покупка не прошла. Проверьте правила Firestore и каталог catalog/rooms.',ok:'Куплено! Дом появился на карте 🌍 рядом со Standard Home.',d_neon_loft:'Неоновая игровая комната: три монитора, лава-лампы, уютная кровать и пульсирующая подсветка.'},
+  en:{rooms:'Rooms',clothes:'Clothes',items:'Items',soon:'Products will appear here soon',buy:'Buy',confirm:'Tap again to buy',owned:'Owned ✓',poor:'Need {n} $ more',na:'Not available yet',fail:'Purchase failed. Check the Firestore rules and the catalog/rooms document.',ok:'Purchased! The home is now on the map 🌍 next to Standard Home.',d_neon_loft:'A neon gaming room: three monitors, lava lamps, a cozy bed and pulsing light strips.'},
+  uk:{rooms:'Кімнати',clothes:'Одяг',items:'Предмети',soon:'Товари з’являться тут незабаром',buy:'Купити',confirm:'Натисни ще раз для покупки',owned:'Куплено ✓',poor:'Бракує {n} $',na:'Поки недоступно',fail:'Покупка не пройшла. Перевір правила Firestore і каталог catalog/rooms.',ok:'Куплено! Дім з’явився на карті 🌍 поруч із Standard Home.',d_neon_loft:'Неонова ігрова кімната: три монітори, лава-лампи, затишне ліжко та пульсуюче підсвічування.'},
+  de:{rooms:'Räume',clothes:'Kleidung',items:'Gegenstände',soon:'Bald gibt es hier Produkte',buy:'Kaufen',confirm:'Zum Kaufen erneut tippen',owned:'Gekauft ✓',poor:'Es fehlen {n} $',na:'Noch nicht verfügbar',fail:'Kauf fehlgeschlagen. Prüfe die Firestore-Regeln und catalog/rooms.',ok:'Gekauft! Das Haus ist jetzt auf der Karte 🌍 neben Standard Home.',d_neon_loft:'Ein Neon-Gaming-Raum: drei Monitore, Lavalampen, ein gemütliches Bett und pulsierende Lichtbänder.'},
+  es:{rooms:'Habitaciones',clothes:'Ropa',items:'Objetos',soon:'Pronto habrá productos aquí',buy:'Comprar',confirm:'Toca otra vez para comprar',owned:'Comprado ✓',poor:'Faltan {n} $',na:'Aún no disponible',fail:'La compra falló. Revisa las reglas de Firestore y catalog/rooms.',ok:'¡Comprado! La casa ya está en el mapa 🌍 junto a Standard Home.',d_neon_loft:'Una sala gamer de neón: tres monitores, lámparas de lava, una cama acogedora y luces pulsantes.'}
 };
 const tr=k=>{
   const d=L[getUI()]||L.en;
@@ -36,25 +36,27 @@ export function buildShop(body){
 
   function rooms(){
     HOMES.filter(h=>!h.isDefault).forEach(h=>{
+      const price=priceOf(h.id);
       const c=card();
       c.appendChild(el('div','font:700 19px sans-serif',(h.icon||'🏠')+' '+h.name));
       c.appendChild(el('div','font:500 13px sans-serif;color:#9fb0e8;line-height:1.4',tr('d_'+h.id)));
-      c.appendChild(el('div','font:700 18px sans-serif;color:#ffd166','💵 '+fmt(h.price)));
-      const msg=el('div','font:600 13px sans-serif;color:#ff9a9a;min-height:0');
+      if(price!==null)c.appendChild(el('div','font:700 18px sans-serif;color:#ffd166','💵 '+fmt(price)));
+      const msg=el('div','font:600 13px sans-serif;color:#ff9a9a');
       const owned=()=>{const w=getWallet();return !!(w.homes&&w.homes[h.id]===true)};
       const btn=el('button','padding:13px;border-radius:12px;border:0;font:700 16px sans-serif;color:#0a0f1e;background:#66b3ff');
       let armed=false,busy=false;
       const label=()=>{
         if(owned()){btn.textContent=tr('owned');btn.disabled=true;btn.style.background='#4a8a60';btn.style.color='#fff'}
-        else{btn.textContent=tr('buy')+' · '+fmt(h.price)+' $'}
+        else if(price===null){btn.textContent=tr('na');btn.disabled=true;btn.style.background='#3a4170';btn.style.color='#9fb0e8'}
+        else{btn.textContent=tr('buy')+' · '+fmt(price)+' $'}
       };
       label();
       btn.onclick=async()=>{
-        if(owned()||busy)return;
+        if(owned()||busy||price===null)return;
         const w=getWallet();
-        if(w.usd<h.price){
+        if(w.usd<price){
           msg.style.color='#ff9a9a';
-          msg.textContent=tr('poor').replace('{n}',fmt(h.price-w.usd));
+          msg.textContent=tr('poor').replace('{n}',fmt(price-w.usd));
           return;
         }
         if(!armed){
@@ -66,7 +68,7 @@ export function buildShop(body){
         }
         busy=true;
         btn.disabled=true;
-        const r=await buyRoom(h.id,h.price);
+        const r=await buyRoom(h.id);
         busy=false;
         armed=false;
         if(r.ok){
@@ -115,4 +117,5 @@ export function buildShop(body){
     }
   }
   render();
+  loadCatalog().then(()=>{if(body.isConnected&&tab==='rooms')render()});
 }

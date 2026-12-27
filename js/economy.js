@@ -30,6 +30,18 @@ export function shiftsToNext(job){
   return l>=JOB_MAX?0:l*JOB_STEP-n;
 }
 
+let catalog=null;
+export const priceOf=id=>(catalog&&typeof catalog[id]==='number')?catalog[id]:null;
+export async function loadCatalog(){
+  try{
+    const s=await getDoc(doc(getDb(),'catalog','rooms'));
+    catalog=s.exists()?s.data():{};
+  }catch(e){
+    catalog={};
+  }
+  return catalog;
+}
+
 async function loadHomes(uid){
   const out={};
   try{
@@ -53,24 +65,27 @@ export async function ensureWallet(){
       await setDoc(ref,{usd:0,shifts:0,level:1});
       set({usd:0,level:1,shifts:0,jobs:{},homes:{}});
     }
+    loadCatalog();
     return true;
   }catch(e){
     return false;
   }
 }
 
-export async function buyRoom(id,price){
+export async function buyRoom(id){
   const uid=getUid();
   if(!uid)return {ok:false,error:'auth'};
+  const price=priceOf(id);
+  if(price===null)return {ok:false,error:'na'};
   if(wallet.homes&&wallet.homes[id]===true)return {ok:false,error:'owned'};
   if(wallet.usd<price)return {ok:false,error:'poor'};
   const db=getDb();
-  const next=Object.assign({},wallet,{usd:wallet.usd-price,homes:Object.assign({},wallet.homes||{},{[id]:true})});
   try{
     const b=writeBatch(db);
-    b.update(doc(db,'wallets',uid),{usd:next.usd,lastBuy:id});
-    b.set(doc(db,'wallets',uid,'homes',id),{at:serverTimestamp()});
+    b.update(doc(db,'wallets',uid),{usd:wallet.usd-price,lastBuy:id});
+    b.set(doc(db,'wallets',uid,'homes',id),{owned:true});
     await b.commit();
+    const next=Object.assign({},wallet,{usd:wallet.usd-price,homes:Object.assign({},wallet.homes||{},{[id]:true})});
     set(next);
     return {ok:true,wallet:next};
   }catch(e){

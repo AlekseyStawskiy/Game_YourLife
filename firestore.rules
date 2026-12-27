@@ -11,6 +11,12 @@ service cloud.firestore {
     function shiftPath(uid) {
       return /databases/$(database)/documents/shifts/$(uid);
     }
+    function nickPath(key) {
+      return /databases/$(database)/documents/nicknames/$(key);
+    }
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
     function walletPath(uid) {
       return /databases/$(database)/documents/wallets/$(uid);
     }
@@ -19,12 +25,6 @@ service cloud.firestore {
     }
     function catalogPath() {
       return /databases/$(database)/documents/catalog/rooms;
-    }
-    function nickPath(key) {
-      return /databases/$(database)/documents/nicknames/$(key);
-    }
-    function userPath(uid) {
-      return /databases/$(database)/documents/users/$(uid);
     }
     function knownJob(job) {
       return job == 'restaurant' || job == 'garden';
@@ -96,18 +96,15 @@ service cloud.firestore {
         && walletPayOk(uid);
     }
     function buyWalletOk(uid) {
+      let id = request.resource.data.lastBuy;
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'lastBuy'])
-        && request.resource.data.lastBuy is string
-        && request.resource.data.lastBuy in get(catalogPath()).data
-        && request.resource.data.usd == resource.data.usd - get(catalogPath()).data[request.resource.data.lastBuy]
+        && id is string
+        && request.resource.data.shifts == resource.data.shifts
+        && get(catalogPath()).data[id] is number
+        && request.resource.data.usd == resource.data.usd - get(catalogPath()).data[id]
         && request.resource.data.usd >= 0
-        && !exists(homePath(uid, request.resource.data.lastBuy))
-        && existsAfter(homePath(uid, request.resource.data.lastBuy));
-    }
-
-    match /catalog/{docId} {
-      allow read: if verified();
-      allow write: if false;
+        && existsAfter(homePath(uid, id))
+        && !exists(homePath(uid, id));
     }
 
     match /users/{uid} {
@@ -143,11 +140,16 @@ service cloud.firestore {
       match /homes/{id} {
         allow read: if signedIn(uid);
         allow create: if signedIn(uid)
-          && request.resource.data.keys().hasOnly(['at'])
-          && request.resource.data.at == request.time
-          && getAfter(walletPath(uid)).data.lastBuy == id
-          && get(walletPath(uid)).data.usd - getAfter(walletPath(uid)).data.usd == get(catalogPath()).data[id];
+          && request.resource.data.keys().hasOnly(['owned'])
+          && request.resource.data.owned == true
+          && get(catalogPath()).data[id] is number
+          && getAfter(walletPath(uid)).data.lastBuy == id;
       }
+    }
+
+    match /catalog/{doc} {
+      allow read: if verified();
+      allow write: if false;
     }
 
     match /shifts/{uid} {
