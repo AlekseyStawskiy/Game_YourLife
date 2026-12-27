@@ -5,7 +5,7 @@ import {getFirestore,doc,getDoc,setDoc} from 'https://www.gstatic.com/firebasejs
 
 const V=window.__v||'0';
 const {firebaseConfig}=await import('./firebase-config.js?v='+V);
-const {HEADS,OUTFITS,getHead,outfitCard,buildCharacter,avatarURL}=await import('./character.js?v='+V);
+const {HEADS,OUTFITS,loadLists,getHead,buildCharacter,avatarURL}=await import('./character.js?v='+V);
 
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand()}catch(e){}}
@@ -111,9 +111,10 @@ const SPOT=new THREE.Vector3(0.2,1.1,1.6);
 const FOCUS=new THREE.Vector3(0.2,0.2,1.6);
 
 async function createHero(scene,prev){
+  await loadLists();
   let name=prev&&prev.name,gender=prev&&prev.gender||'m';
-  let head=prev&&prev.head!=null?prev.head:0,outfit=prev&&prev.outfit!=null?prev.outfit:0;
-  let step=(prev&&prev.name)?1:0;
+  let head=-1,outfit=-1;
+  let step=0;
   let cur=null,token=0;
   const show=async()=>{
     const t=++token;
@@ -128,28 +129,30 @@ async function createHero(scene,prev){
     if(step===0){
       const r=await showRegistration(name?{name,gender}:prev);
       name=r.name;
-      if(r.gender!==gender){head=0;outfit=0}
+      if(r.gender!==gender){head=-1;outfit=-1}
       gender=r.gender;
+      head=HEADS[gender].length?0:-1;
+      outfit=OUTFITS[gender].length?0:-1;
       step=1;
     }else if(step===1){
       if(window.game)window.game.focus(FOCUS,4.2);
-      const r=await pick('Выбери голову',HEADS[gender].length,(i,d)=>{
+      const nh=HEADS[gender].length;
+      const lastStep=OUTFITS[gender].length===0;
+      const r=await pick(nh?'Выбери голову':'Твой персонаж',nh,(i,d)=>{
         getHead(gender,i).then(H=>{
           if(H.cv){const c=document.createElement('canvas');c.width=H.cv.width;c.height=H.cv.height;c.getContext('2d').drawImage(H.cv,0,0);d.appendChild(c)}
         });
-      },head,i=>{head=i;show()},false);
-      if(r.back){if(window.game)window.game.focus(null);if(cur){scene.remove(cur);cur=null}step=0}else{head=r.sel;step=2}
+      },head,i=>{head=i;show()},lastStep);
+      if(r.back){if(window.game)window.game.focus(null);if(cur){scene.remove(cur);cur=null}step=0}else{head=r.sel;if(lastStep)break;step=2}
     }else{
-      const r=await pick('Выбери одежду',OUTFITS[gender].length,(i,d)=>{
-        outfitCard(gender,i).then(c=>d.appendChild(c));
-      },outfit,i=>{outfit=i;show()},true);
+      const r=await pick('Выбери одежду',OUTFITS[gender].length,(i,d)=>{},outfit,i=>{outfit=i;show()},true);
       if(r.back){step=1}else{outfit=r.sel;break}
     }
   }
   token++;
   if(cur)scene.remove(cur);
   if(window.game)window.game.focus(null);
-  return {name,gender,head,outfit,created:(prev&&prev.created)||Date.now()};
+  return {name,gender,head,outfit,v:2,created:(prev&&prev.created)||Date.now()};
 }
 
 export async function boot(scene){
@@ -170,11 +173,12 @@ export async function boot(scene){
   hideLoader();
   if(fail){throw fail}
   if(!user)user=await showAuth();
-  const need=!p||p.head==null;
+  const need=!p||p.v!==2;
   if(need){
     p=await createHero(scene,p);
     await setDoc(doc(db,'users',user.uid),p);
   }
+  await loadLists();
   const hero=await buildCharacter(p.gender,p.head,p.outfit);
   hero.position.copy(SPOT).setY(0.06);
   scene.add(hero);
