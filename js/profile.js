@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import {firebaseConfig} from './firebase-config.js?v=5';
-import {HEADS,OUTFITS,getHead,outfitCard,buildCharacter,avatarURL} from './character.js?v=8';
+
+const V=window.__v||'0';
+const {firebaseConfig}=await import('./firebase-config.js?v='+V);
+const {HEADS,OUTFITS,getHead,outfitCard,buildCharacter,avatarURL}=await import('./character.js?v='+V);
 
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand()}catch(e){}}

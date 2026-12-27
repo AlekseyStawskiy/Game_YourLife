@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Your Life</title>
 <script>
+window.__v='9';
 function showErr(t){
   var d=document.createElement('div');
   d.style.cssText='position:fixed;left:0;top:0;right:0;z-index:99999;background:#900;color:#fff;padding:10px;font:14px monospace;word-break:break-all';
@@ -15,7 +16,7 @@ window.onerror=function(m,s,l,c){showErr('ОШИБКА: '+m+' ('+(s||'').split('
 window.addEventListener('unhandledrejection',function(e){showErr('ОШИБКА: '+((e.reason&&(e.reason.code||e.reason.message))||e.reason))});
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
@@ -82,6 +83,6 @@ window.addEventListener('unhandledrejection',function(e){showErr('ОШИБКА: 
 <div id="pbtn"><button id="pback">Назад</button><button id="pnext">Далее</button></div>
 </div>
 <div id="hud"></div>
-<script type="module" src="js/main.js?v=8"></script>
+<script type="module">import('./js/main.js?v='+window.__v);</script>
 </body>
 </html>

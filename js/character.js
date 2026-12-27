@@ -113,7 +113,7 @@ function tex(cv){
   t.anisotropy=4;
   return t;
 }
-const col=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.85});
+const col=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.85,emissive:c,emissiveIntensity:0.45});
 function pic(t){
   return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.55,roughness:1});
 }
