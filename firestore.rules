@@ -11,38 +11,40 @@ service cloud.firestore {
     function shiftPath(uid) {
       return /databases/$(database)/documents/shifts/$(uid);
     }
-    function walletPath(uid) {
-      return /databases/$(database)/documents/wallets/$(uid);
-    }
     function nickPath(key) {
       return /databases/$(database)/documents/nicknames/$(key);
     }
     function userPath(uid) {
       return /databases/$(database)/documents/users/$(uid);
     }
-    function levelFor(n) {
-      return n >= 40 ? 5 : (n >= 30 ? 4 : (n >= 20 ? 3 : (n >= 10 ? 2 : 1)));
+    function knownJob(job) {
+      return job == 'restaurant' || job == 'garden';
     }
-    function minLevel(job) {
-      return job == 'restaurant' ? 1 : (job == 'garden' ? 2 : 99);
+    function jobLvl(n) {
+      return n >= 45 ? 10 : 1 + math.floor(n / 5);
     }
-    function payFor(job, ms) {
+    function unitA(job) {
+      return job == 'garden' ? 30 : 20;
+    }
+    function unitB(job) {
+      return job == 'garden' ? 21 : 14;
+    }
+    function unitC(job) {
+      return job == 'garden' ? 12 : 8;
+    }
+    function payFor(job, lvl, ms) {
       return ms < 120000 ? 0
-        : (job == 'garden'
-          ? (ms <= 180000 ? 150 : (ms <= 300000 ? 105 : 60))
-          : (ms <= 180000 ? 100 : (ms <= 300000 ? 70 : 40)));
+        : (ms <= 180000 ? unitA(job) * (4 + lvl)
+          : (ms <= 300000 ? unitB(job) * (4 + lvl) : unitC(job) * (4 + lvl)));
     }
     function shiftMs(uid) {
       return getAfter(shiftPath(uid)).data.endedAt.toMillis() - get(shiftPath(uid)).data.startedAt.toMillis();
     }
-    function walletLevel(uid) {
-      return exists(walletPath(uid)) ? get(walletPath(uid)).data.level : 1;
-    }
-    function isStart(uid) {
+    function isStart() {
       return request.resource.data.keys().hasOnly(['job', 'active', 'startedAt'])
         && request.resource.data.active == true
         && request.resource.data.startedAt == request.time
-        && minLevel(request.resource.data.job) <= walletLevel(uid);
+        && knownJob(request.resource.data.job);
     }
     function isFinish() {
       return resource.data.active == true
@@ -53,13 +55,28 @@ service cloud.firestore {
         && request.resource.data.startedAt == resource.data.startedAt;
     }
     function profileClean() {
-      return !request.resource.data.keys().hasAny(['usd', 'stars', 'level', 'shifts', 'wallet', 'homes']);
+      return !request.resource.data.keys().hasAny(['usd', 'stars', 'level', 'shifts', 'wallet', 'homes', 'jobs']);
     }
     function nickOk(uid) {
       return request.resource.data.nickKey is string
         && existsAfter(nickPath(request.resource.data.nickKey))
         && getAfter(nickPath(request.resource.data.nickKey)).data.uid == uid
         && getAfter(nickPath(request.resource.data.nickKey)).data.display == request.resource.data.name;
+    }
+    function oldJobs() {
+      return resource.data.get('jobs', {});
+    }
+    function curJob(uid) {
+      return get(shiftPath(uid)).data.job;
+    }
+    function oldN(uid) {
+      return oldJobs().get(curJob(uid), 0);
+    }
+    function walletPayOk(uid) {
+      return request.resource.data.jobs.get(curJob(uid), 0) == oldN(uid) + 1
+        && request.resource.data.jobs.diff(oldJobs()).affectedKeys().hasOnly([curJob(uid)])
+        && (request.resource.data.usd - resource.data.usd) > 0
+        && (request.resource.data.usd - resource.data.usd) <= payFor(curJob(uid), jobLvl(oldN(uid)), shiftMs(uid));
     }
 
     match /users/{uid} {
@@ -90,20 +107,18 @@ service cloud.firestore {
         && request.resource.data.shifts == 0
         && request.resource.data.level == 1;
       allow update: if signedIn(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'shifts', 'level'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'shifts', 'jobs'])
         && request.resource.data.shifts == resource.data.shifts + 1
-        && request.resource.data.level == levelFor(request.resource.data.shifts)
-        && ((request.resource.data.usd - resource.data.usd) in [40, 60, 70, 100, 105, 150])
-        && (request.resource.data.usd - resource.data.usd) <= payFor(get(shiftPath(uid)).data.job, shiftMs(uid))
         && get(shiftPath(uid)).data.active == true
         && getAfter(shiftPath(uid)).data.active == false
-        && getAfter(shiftPath(uid)).data.endedAt == request.time;
+        && getAfter(shiftPath(uid)).data.endedAt == request.time
+        && walletPayOk(uid);
     }
 
     match /shifts/{uid} {
       allow read: if signedIn(uid);
-      allow create: if signedIn(uid) && isStart(uid);
-      allow update: if signedIn(uid) && (isStart(uid) || isFinish());
+      allow create: if signedIn(uid) && isStart();
+      allow update: if signedIn(uid) && (isStart() || isFinish());
     }
   }
 }

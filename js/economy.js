@@ -7,13 +7,28 @@ export const LEVEL_STEP=10;
 export const MAX_LEVEL=5;
 export const levelFor=n=>Math.min(MAX_LEVEL,1+Math.floor(n/LEVEL_STEP));
 
-const PAY={restaurant:[100,70,40],garden:[150,105,60]};
+export const JOB_STEP=5;
+export const JOB_MAX=10;
+export const jobLevel=n=>Math.min(JOB_MAX,1+Math.floor((n|0)/JOB_STEP));
 
-let wallet={usd:0,level:1,shifts:0};
+const UNITS={restaurant:[20,14,8],garden:[30,21,12]};
+export function payTiers(job,lvl){
+  const u=UNITS[job]||UNITS.restaurant;
+  return u.map(x=>x*(4+lvl));
+}
+
+let wallet={usd:0,level:1,shifts:0,jobs:{}};
 const subs=[];
 export const getWallet=()=>wallet;
 export const onWallet=fn=>{subs.push(fn)};
 const set=w=>{wallet=w;subs.forEach(f=>f(wallet))};
+
+export const jobShifts=job=>((wallet.jobs&&wallet.jobs[job])|0);
+export const getJobLevel=job=>jobLevel(jobShifts(job));
+export function shiftsToNext(job){
+  const n=jobShifts(job),l=jobLevel(n);
+  return l>=JOB_MAX?0:l*JOB_STEP-n;
+}
 
 export async function ensureWallet(){
   const uid=getUid();
@@ -23,10 +38,10 @@ export async function ensureWallet(){
     const s=await getDoc(ref);
     if(s.exists()){
       const d=s.data();
-      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0});
+      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{}});
     }else{
       await setDoc(ref,{usd:0,shifts:0,level:1});
-      set({usd:0,level:1,shifts:0});
+      set({usd:0,level:1,shifts:0,jobs:{}});
     }
     return true;
   }catch(e){
@@ -45,18 +60,20 @@ export async function startShift(job){
 export async function finishShift(){
   const db=getDb(),uid=getUid();
   const el=Date.now()-localStart;
-  const tiers=PAY[curJob]||PAY.restaurant;
+  const lvl=getJobLevel(curJob);
+  const tiers=payTiers(curJob,lvl);
   let i=el<175000?0:(el<295000?1:2);
   let lastErr=null;
   for(;i<3;i++){
-    const next={usd:wallet.usd+tiers[i],shifts:wallet.shifts+1,level:levelFor(wallet.shifts+1)};
+    const n=jobShifts(curJob)+1;
+    const next={usd:wallet.usd+tiers[i],level:wallet.level,shifts:wallet.shifts+1,jobs:Object.assign({},wallet.jobs,{[curJob]:n})};
     try{
       const b=writeBatch(db);
       b.update(doc(db,'shifts',uid),{active:false,endedAt:serverTimestamp()});
-      b.update(doc(db,'wallets',uid),next);
+      b.update(doc(db,'wallets',uid),{usd:next.usd,shifts:next.shifts,['jobs.'+curJob]:n});
       await b.commit();
       set(next);
-      return {ok:true,pay:tiers[i],wallet:next};
+      return {ok:true,pay:tiers[i],wallet:next,jobUp:jobLevel(n)>lvl,jobLevel:jobLevel(n)};
     }catch(e){
       lastErr=e;
       if(e.code!=='permission-denied')break;

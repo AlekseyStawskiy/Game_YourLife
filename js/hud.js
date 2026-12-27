@@ -1,7 +1,6 @@
 const V=window.__v||'0';
 const {t}=await import('./i18n.js?v='+V);
 const {$}=await import('./util.js?v='+V);
-const {LEVEL_STEP,MAX_LEVEL}=await import('./economy.js?v='+V);
 
 const CAP='font-size:12px;font-weight:700;letter-spacing:.3px;color:#fff;text-shadow:0 1px 4px #000,0 0 8px rgba(110,185,255,.85)';
 const GRP='display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer';
@@ -27,20 +26,7 @@ function renderStats(){
   const a=pill();
   a.textContent='💵 '+fmt(W.usd);
   const b=pill();
-  const lv=document.createElement('span');
-  lv.textContent=t('level')+' '+W.level;
-  b.appendChild(lv);
-  const inLvl=W.level>=MAX_LEVEL?LEVEL_STEP:Math.max(0,W.shifts-(W.level-1)*LEVEL_STEP);
-  const bar=document.createElement('span');
-  bar.style.cssText='display:block;width:54px;height:6px;border-radius:3px;background:rgba(255,255,255,0.18);overflow:hidden';
-  const fill=document.createElement('span');
-  fill.style.cssText='display:block;height:100%;width:'+Math.min(100,inLvl/LEVEL_STEP*100)+'%;background:linear-gradient(90deg,#3e8bff,#66b3ff)';
-  bar.appendChild(fill);
-  b.appendChild(bar);
-  const tx=document.createElement('span');
-  tx.style.cssText='font:600 12px sans-serif;color:#cfd8ff';
-  tx.textContent=W.level>=MAX_LEVEL?'MAX':inLvl+'/'+LEVEL_STEP;
-  b.appendChild(tx);
+  b.textContent='⭐ '+t('level')+' '+W.level;
   s.appendChild(a);
   s.appendChild(b);
 }

@@ -1,7 +1,7 @@
 const V=window.__v||'0';
 const {t}=await import('./i18n.js?v='+V);
 const {sheet,BTN}=await import('./util.js?v='+V);
-const {startShift,finishShift,getWallet}=await import('./economy.js?v='+V);
+const {startShift,finishShift,payTiers,getJobLevel}=await import('./economy.js?v='+V);
 
 const N=20,FIRST=2,GAP=3,MIN_SEC=123;
 const MID=['patty','cheese','tomato','lettuce','onion','pickle'];
@@ -47,8 +47,11 @@ const fmt=s=>{
 
 export function openShiftMenu(onDone){
   if(active)return;
-  const sh=sheet(t('shift_title'));
-  sh.card.appendChild(el('div','color:#cfd8ff;font:500 15px sans-serif;text-align:center;line-height:1.4',t('shift_rules').replace('8',String(N))));
+  const lvl=getJobLevel('restaurant');
+  const PT=payTiers('restaurant',lvl);
+  const sh=sheet(t('shift_title')+' · '+t('level')+' '+lvl);
+  const rules=t('shift_rules').replace('{n}',String(N)).replace('{a}',PT[0]).replace('{b}',PT[1]).replace('{c}',PT[2]);
+  sh.card.appendChild(el('div','color:#cfd8ff;font:500 15px sans-serif;text-align:center;line-height:1.4',rules));
   const err=el('div','color:#ff7a7a;font-size:13px;text-align:center;min-height:16px');
   const go=el('button','padding:14px;border:0;border-radius:12px;background:#66b3ff;color:#0a0f1e;font:700 17px sans-serif',t('start_shift'));
   const no=el('button',BTN+';text-align:center',t('cancel'));
@@ -73,6 +76,7 @@ export function openShiftMenu(onDone){
 
 function run(onDone){
   active=true;
+  const PT=payTiers('restaurant',getJobLevel('restaurant'));
   const t0=performance.now();
   const now_=()=>(performance.now()-t0)/1000;
   let done=0,nextAt=FIRST,order=null,stack=[],busy=false,over=false;
@@ -80,9 +84,9 @@ function run(onDone){
   const o=el('div','position:fixed;left:0;top:0;right:0;bottom:0;z-index:65;display:flex;flex-direction:column;background:linear-gradient(#17120f,#2b1e15 55%,#4a3220);font-family:sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none');
 
   const bar=el('div','display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px');
-  const q=el('button','width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.25);background:rgba(20,26,64,0.85);color:#fff;font-size:18px;padding:0','\u2715');
+  const q=el('button','width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.25);background:rgba(20,26,64,0.85);color:#fff;font-size:18px;padding:0','✕');
   const timeEl=el('div','font:700 24px sans-serif;flex:1;text-align:center','00:00');
-  const payEl=el('div','padding:6px 12px;border-radius:14px;font:700 15px sans-serif;background:#1d6b3a','$100');
+  const payEl=el('div','padding:6px 12px;border-radius:14px;font:700 15px sans-serif;background:#1d6b3a','$'+PT[0]);
   const cntEl=el('div','padding:6px 12px;border-radius:14px;font:700 15px sans-serif;background:rgba(21,27,58,0.9);border:1px solid rgba(110,185,255,0.6)','0/'+N);
   bar.appendChild(q);bar.appendChild(timeEl);bar.appendChild(payEl);bar.appendChild(cntEl);
 
@@ -122,7 +126,7 @@ function run(onDone){
       w.appendChild(stackEl(order.recipe));
       sbox.appendChild(w);
     }else{
-      sbox.appendChild(el('div','position:absolute;left:0;right:0;top:34px;font-size:34px','\u23F3'));
+      sbox.appendChild(el('div','position:absolute;left:0;right:0;top:34px;font-size:34px','⏳'));
     }
   }
   function press(id,b){
@@ -142,7 +146,7 @@ function run(onDone){
     busy=true;
     done++;
     cntEl.textContent=done+'/'+N;
-    msg.textContent='\u2705 '+t('served');
+    msg.textContent='✅ '+t('served');
     setTimeout(()=>{
       stack=[];order=null;busy=false;
       renderStack();renderSample();
@@ -155,9 +159,9 @@ function run(onDone){
     if(over)return;
     const s=now_();
     timeEl.textContent=fmt(s);
-    if(s<=180){payEl.textContent='$100';payEl.style.background='#1d6b3a'}
-    else if(s<=300){payEl.textContent='$70';payEl.style.background='#8a6a12'}
-    else{payEl.textContent='$40';payEl.style.background='#8a2222'}
+    if(s<=180){payEl.textContent='$'+PT[0];payEl.style.background='#1d6b3a'}
+    else if(s<=300){payEl.textContent='$'+PT[1];payEl.style.background='#8a6a12'}
+    else{payEl.textContent='$'+PT[2];payEl.style.background='#8a2222'}
     if(!order&&!busy&&done<N&&s>=nextAt){
       order={recipe:recipe()};
       stack=[];
@@ -195,20 +199,19 @@ function run(onDone){
     tray.style.display='none';
     const card=el('div','position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:80%;max-width:320px;padding:26px 20px;border-radius:18px;background:rgba(20,15,12,0.92);border:1px solid rgba(255,214,150,0.6);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center');
     card.appendChild(el('div','font:700 22px sans-serif',t('shift_done')));
-    const info=el('div','font:700 34px sans-serif;color:#ffd166','\u2026');
+    const info=el('div','font:700 34px sans-serif;color:#ffd166','…');
     const sub=el('div','font:500 15px sans-serif;color:#cfd8ff;min-height:20px');
     const ok=el('button','margin-top:6px;padding:13px 40px;border:0;border-radius:12px;background:#66b3ff;color:#0a0f1e;font:700 17px sans-serif;display:none',t('rd'));
     card.appendChild(info);card.appendChild(sub);card.appendChild(ok);
     mid.appendChild(card);
     const left=MIN_SEC-now_();
     if(left>0)await new Promise(r=>setTimeout(r,left*1000));
-    const before=getWallet().level;
     const r=await finishShift();
     if(r.ok){
       info.textContent='+'+r.pay+' $';
-      sub.textContent=r.wallet.level>before?'\u2B50 '+t('level_up'):'';
+      sub.textContent=r.jobUp?'⭐ '+t('job_level_up').replace('{n}',r.jobLevel):'';
     }else{
-      info.textContent='\u26A0\uFE0F';
+      info.textContent='⚠️';
       info.style.fontSize='30px';
       sub.textContent=t('pay_err')+(r.error&&r.error.code?' ('+r.error.code+')':'');
     }

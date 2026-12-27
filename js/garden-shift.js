@@ -1,7 +1,7 @@
 const V=window.__v||'0';
 const {t}=await import('./i18n.js?v='+V);
 const {sheet,BTN}=await import('./util.js?v='+V);
-const {startShift,finishShift,getWallet}=await import('./economy.js?v='+V);
+const {startShift,finishShift,payTiers,getJobLevel}=await import('./economy.js?v='+V);
 
 const COLS=3,ROWS=2,N=36,G1=7,G2=11,THIRST=9,MIN_SEC=123;
 const FLOWERS=['🌹','🌷','🌻','🌼','🌸','🌺'];
@@ -21,8 +21,11 @@ const fmt=s=>{
 
 export function openGardenMenu(onDone){
   if(active)return;
-  const sh=sheet(t('garden_title'));
-  sh.card.appendChild(el('div','color:#cfd8ff;font:500 15px sans-serif;text-align:center;line-height:1.4',t('garden_rules')));
+  const lvl=getJobLevel('garden');
+  const PT=payTiers('garden',lvl);
+  const sh=sheet(t('garden_title')+' · '+t('level')+' '+lvl);
+  const rules=t('garden_rules').replace('{n}',String(N)).replace('{a}',PT[0]).replace('{b}',PT[1]).replace('{c}',PT[2]);
+  sh.card.appendChild(el('div','color:#cfd8ff;font:500 15px sans-serif;text-align:center;line-height:1.4',rules));
   sh.card.appendChild(el('div','color:#9fe8b0;font:500 14px sans-serif;text-align:center;line-height:1.4',t('garden_hint')));
   const err=el('div','color:#ff7a7a;font-size:13px;text-align:center;min-height:16px');
   const go=el('button','padding:14px;border:0;border-radius:12px;background:#66b3ff;color:#0a0f1e;font:700 17px sans-serif',t('start_shift'));
@@ -48,6 +51,7 @@ export function openGardenMenu(onDone){
 
 function run(onDone){
   active=true;
+  const PT=payTiers('garden',getJobLevel('garden'));
   const t0=performance.now();
   const now_=()=>(performance.now()-t0)/1000;
   let done=0,over=false;
@@ -59,7 +63,7 @@ function run(onDone){
   const bar=el('div','display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px');
   const q=el('button','width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.25);background:rgba(20,26,64,0.85);color:#fff;font-size:18px;padding:0','✕');
   const timeEl=el('div','font:700 24px sans-serif;flex:1;text-align:center','00:00');
-  const payEl=el('div','padding:6px 12px;border-radius:14px;font:700 15px sans-serif;background:#1d6b3a','$150');
+  const payEl=el('div','padding:6px 12px;border-radius:14px;font:700 15px sans-serif;background:#1d6b3a','$'+PT[0]);
   const cntEl=el('div','padding:6px 12px;border-radius:14px;font:700 15px sans-serif;background:rgba(21,27,58,0.9);border:1px solid rgba(110,185,255,0.6)','0/'+N);
   bar.appendChild(q);bar.appendChild(timeEl);bar.appendChild(payEl);bar.appendChild(cntEl);
 
@@ -124,9 +128,9 @@ function run(onDone){
     if(over)return;
     const n=now_();
     timeEl.textContent=fmt(n);
-    if(n<=180){payEl.textContent='$150';payEl.style.background='#1d6b3a'}
-    else if(n<=300){payEl.textContent='$105';payEl.style.background='#8a6a12'}
-    else{payEl.textContent='$60';payEl.style.background='#8a2222'}
+    if(n<=180){payEl.textContent='$'+PT[0];payEl.style.background='#1d6b3a'}
+    else if(n<=300){payEl.textContent='$'+PT[1];payEl.style.background='#8a6a12'}
+    else{payEl.textContent='$'+PT[2];payEl.style.background='#8a2222'}
     plots.forEach(p=>{
       if((p.s==='thirst1'||p.s==='thirst2')&&n-p.t>THIRST)p.s='wilt';
       else if(p.s==='grow1'&&n-p.t>=G1){p.s='thirst2';p.t=n}
@@ -169,11 +173,10 @@ function run(onDone){
     mid.appendChild(card);
     const left=MIN_SEC-now_();
     if(left>0)await new Promise(r=>setTimeout(r,left*1000));
-    const before=getWallet().level;
     const r=await finishShift();
     if(r.ok){
       info.textContent='+'+r.pay+' $';
-      sub.textContent=r.wallet.level>before?'⭐ '+t('level_up'):'';
+      sub.textContent=r.jobUp?'⭐ '+t('job_level_up').replace('{n}',r.jobLevel):'';
     }else{
       info.textContent='⚠️';
       info.style.fontSize='30px';
