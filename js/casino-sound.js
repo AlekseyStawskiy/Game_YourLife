@@ -107,6 +107,54 @@ export const snd={
     try{localStorage.setItem('cs_mute',muted?'1':'0')}catch(e){}
     return muted;
   },
+  say(text,lang){
+    if(muted)return;
+    try{
+      const s=window.speechSynthesis;
+      if(!s)return;
+      s.cancel();
+      const u=new SpeechSynthesisUtterance(text);
+      u.lang=lang||'ru-RU';
+      u.rate=0.95;
+      u.pitch=1;
+      u.volume=1;
+      const pre=(lang||'ru-RU').slice(0,2).toLowerCase();
+      const vs=s.getVoices?s.getVoices():[];
+      const v=vs.find(x=>x.lang&&x.lang.toLowerCase().indexOf(pre)===0);
+      if(v)u.voice=v;
+      s.speak(u);
+    }catch(e){}
+  },
+  stopSay(){
+    try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
+  },
+  chip(){
+    tone(180,0,0.06,'sine',0.25,120);
+    tone(2600,0,0.03,'square',0.05);
+    noise(0,0.025,0.4,3500,3);
+    tone(1900,0.05,0.03,'square',0.05);
+    noise(0.05,0.025,0.35,3000,3);
+    tone(2300,0.09,0.03,'square',0.04);
+    noise(0.09,0.02,0.3,3200,3);
+  },
+  card(){
+    noise(0,0.09,0.35,5500,0.6);
+    noise(0.04,0.06,0.2,2500,1);
+    tone(220,0.06,0.05,'sine',0.12,150);
+  },
+  flip(){
+    noise(0,0.06,0.3,4000,0.8);
+    tone(300,0.03,0.04,'triangle',0.1);
+  },
+  push(){
+    bell(1318,0,0.2,0.8);
+    bell(1318,0.2,0.15,0.8);
+  },
+  blackjack(){
+    [1047,1319,1568,2093,2637].forEach((f,i)=>bell(f,i*0.1,0.25,1.4));
+    [523,659,784,1047].forEach(f=>tone(f,0.5,1.2,'sawtooth',0.07));
+    coinRain(30,2.2,0.4);
+  },
   lever(){
     noise(0,0.06,0.5,900,0.8);
     tone(95,0.02,0.18,'sine',0.5,45);
