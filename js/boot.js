@@ -119,6 +119,7 @@ export async function boot(scene){
   setWallet(getWallet());
 
   if(window.game){
+    window.game.gender=p.gender;
     window.game.onHeroReady=()=>applyWorn(p);
     window.game.onCheckpoint=loc=>{
       const away=()=>{

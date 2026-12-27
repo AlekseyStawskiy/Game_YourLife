@@ -30,14 +30,22 @@ export function shiftsToNext(job){
   return l>=JOB_MAX?0:l*JOB_STEP-n;
 }
 
-let catalog=null;
+let catalog=null,itemCat=null;
 export const priceOf=id=>(catalog&&typeof catalog[id]==='number')?catalog[id]:null;
+export const itemPriceOf=id=>(itemCat&&typeof itemCat[id]==='number')?itemCat[id]:null;
 export async function loadCatalog(){
+  const db=getDb();
   try{
-    const s=await getDoc(doc(getDb(),'catalog','rooms'));
+    const s=await getDoc(doc(db,'catalog','rooms'));
     catalog=s.exists()?s.data():{};
   }catch(e){
     catalog={};
+  }
+  try{
+    const s2=await getDoc(doc(db,'catalog','items'));
+    itemCat=s2.exists()?s2.data():{};
+  }catch(e){
+    itemCat={};
   }
   return catalog;
 }
@@ -73,26 +81,28 @@ export async function ensureWallet(){
   }
 }
 
-export async function buyRoom(id){
+async function purchase(id,price,sub,field,key){
   const uid=getUid();
   if(!uid)return {ok:false,error:'auth'};
-  const price=priceOf(id);
   if(price===null)return {ok:false,error:'na'};
-  if(wallet.homes&&wallet.homes[id]===true)return {ok:false,error:'owned'};
+  if(wallet[key]&&wallet[key][id]===true)return {ok:false,error:'owned'};
   if(wallet.usd<price)return {ok:false,error:'poor'};
   const db=getDb();
   try{
     const b=writeBatch(db);
-    b.update(doc(db,'wallets',uid),{usd:wallet.usd-price,lastBuy:id});
-    b.set(doc(db,'wallets',uid,'homes',id),{owned:true});
+    b.update(doc(db,'wallets',uid),{usd:wallet.usd-price,[field]:id});
+    b.set(doc(db,'wallets',uid,sub,id),{owned:true});
     await b.commit();
-    const next=Object.assign({},wallet,{usd:wallet.usd-price,homes:Object.assign({},wallet.homes||{},{[id]:true})});
+    const next=Object.assign({},wallet,{usd:wallet.usd-price,[key]:Object.assign({},wallet[key]||{},{[id]:true})});
     set(next);
     return {ok:true,wallet:next};
   }catch(e){
     return {ok:false,error:e};
   }
 }
+
+export const buyRoom=id=>purchase(id,priceOf(id),'homes','lastBuy','homes');
+export const buyItem=id=>purchase(id,itemPriceOf(id),'items','lastBuyItem','items');
 
 let localStart=0,curJob='restaurant';
 

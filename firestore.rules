@@ -23,8 +23,14 @@ service cloud.firestore {
     function homePath(uid, id) {
       return /databases/$(database)/documents/wallets/$(uid)/homes/$(id);
     }
+    function itemPath(uid, id) {
+      return /databases/$(database)/documents/wallets/$(uid)/items/$(id);
+    }
     function catalogPath() {
       return /databases/$(database)/documents/catalog/rooms;
+    }
+    function itemCatalogPath() {
+      return /databases/$(database)/documents/catalog/items;
     }
     function knownJob(job) {
       return job == 'restaurant' || job == 'garden';
@@ -106,6 +112,17 @@ service cloud.firestore {
         && existsAfter(homePath(uid, id))
         && !exists(homePath(uid, id));
     }
+    function buyItemWalletOk(uid) {
+      let id = request.resource.data.lastBuyItem;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usd', 'lastBuyItem'])
+        && id is string
+        && request.resource.data.shifts == resource.data.shifts
+        && get(itemCatalogPath()).data[id] is number
+        && request.resource.data.usd == resource.data.usd - get(itemCatalogPath()).data[id]
+        && request.resource.data.usd >= 0
+        && existsAfter(itemPath(uid, id))
+        && !exists(itemPath(uid, id));
+    }
 
     match /users/{uid} {
       allow read: if signedIn(uid);
@@ -135,7 +152,7 @@ service cloud.firestore {
         && request.resource.data.shifts == 0
         && request.resource.data.level == 1;
       allow update: if signedIn(uid)
-        && (shiftWalletOk(uid) || buyWalletOk(uid));
+        && (shiftWalletOk(uid) || buyWalletOk(uid) || buyItemWalletOk(uid));
 
       match /homes/{id} {
         allow read: if signedIn(uid);
@@ -144,6 +161,15 @@ service cloud.firestore {
           && request.resource.data.owned == true
           && get(catalogPath()).data[id] is number
           && getAfter(walletPath(uid)).data.lastBuy == id;
+      }
+
+      match /items/{id} {
+        allow read: if signedIn(uid);
+        allow create: if signedIn(uid)
+          && request.resource.data.keys().hasOnly(['owned'])
+          && request.resource.data.owned == true
+          && get(itemCatalogPath()).data[id] is number
+          && getAfter(walletPath(uid)).data.lastBuyItem == id;
       }
     }
 
