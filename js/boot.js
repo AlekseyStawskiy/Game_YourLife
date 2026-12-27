@@ -6,13 +6,21 @@ const {LMAP}=await import('./languages.js?v='+V);
 const {waitUser,showAuth,loadProfile,writeProfile,setCurrent}=await import('./auth.js?v='+V);
 const {showRegistration,createHero,SPOT,PROFILE_V}=await import('./registration.js?v='+V);
 const {openProfile}=await import('./profile.js?v='+V);
+const {showLobby,hideLobby}=await import('./lobby.js?v='+V);
 
 const P=(a,txt)=>{if(window.__p)window.__p(a,txt)};
+const CAP='font-size:12px;font-weight:700;letter-spacing:.3px;color:#fff;text-shadow:0 1px 4px #000,0 0 8px rgba(110,185,255,.85)';
+const GRP='display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer';
 
 function hideLoader(){
   const l=$('loader');
   l.classList.add('hide');
   setTimeout(()=>{l.style.display='none'},500);
+}
+
+function enterHome(h){
+  hideLobby();
+  if(window.game)window.game.focus(null);
 }
 
 export async function boot(scene){
@@ -58,8 +66,13 @@ export async function boot(scene){
   scene.add(hero);
   const H=await getHead(p.gender,p.head);
   const avatar=avatarURL(H);
+
   const hud=$('hud');
   hud.innerHTML='';
+  hud.style.gap='14px';
+
+  const prof=document.createElement('div');
+  prof.style.cssText=GRP;
   let av;
   if(avatar){
     av=document.createElement('img');
@@ -70,15 +83,35 @@ export async function boot(scene){
     av.className='hb';
     av.textContent=(p.name||'?').slice(0,1).toUpperCase();
   }
-  hud.appendChild(av);
   const cap=document.createElement('div');
   cap.id='hudcap';
+  cap.style.cssText=CAP;
   cap.textContent=t('profile');
-  hud.appendChild(cap);
+  prof.appendChild(av);
+  prof.appendChild(cap);
+  prof.onclick=()=>openProfile(p,H);
+  hud.appendChild(prof);
+
+  const mp=document.createElement('div');
+  mp.style.cssText=GRP;
+  const mb=document.createElement('div');
+  mb.className='hb';
+  mb.style.fontSize='28px';
+  mb.textContent='🌍';
+  const mcap=document.createElement('div');
+  mcap.id='hmapcap';
+  mcap.style.cssText=CAP;
+  mcap.textContent=t('map');
+  mp.appendChild(mb);
+  mp.appendChild(mcap);
+  mp.onclick=()=>showLobby(p,enterHome);
+  hud.appendChild(mp);
+
   const n=document.createElement('span');
   n.textContent=p.name;
   n.style.display='none';
   hud.appendChild(n);
-  hud.onclick=()=>openProfile(p,H);
   hud.style.display='flex';
+
+  showLobby(p,enterHome);
 }

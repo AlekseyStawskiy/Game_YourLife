@@ -1,11 +1,13 @@
 const V=window.__v||'0';
 const {LMAP}=await import('./languages.js?v='+V);
 const {$}=await import('./util.js?v='+V);
+const {DICT}=await import('./dict.js?v='+V);
 
+export {DICT};
 export const IDX={ru:0,en:1,uk:2,de:3,es:4};
 let UI='ru';
 const TR={};
-const TRK='yl_tr2_';
+const TRK='yl_tr3_';
 export const getUI=()=>UI;
 
 export const store={
@@ -19,54 +21,6 @@ export function initUI(){
   const n=(navigator.language||'en').slice(0,2).toLowerCase();
   UI=LMAP[n]?n:'en';
 }
-
-export const DICT={
-  lg:'Вход в аккаунт…|Signing in…|Вхід в акаунт…|Anmeldung…|Iniciando sesión…',
-  lh:'Загрузка героя…|Loading hero…|Завантаження героя…|Held wird geladen…|Cargando héroe…',
-  rd:'Готово|Done|Готово|Fertig|Listo',
-  profile:'Профиль|Profile|Профіль|Profil|Perfil',
-  login_t:'Вход|Sign in|Вхід|Anmelden|Iniciar sesión',
-  email:'Почта|Email|Пошта|E-Mail|Correo',
-  pass:'Пароль|Password|Пароль|Passwort|Contraseña',
-  login:'Войти|Sign in|Увійти|Anmelden|Entrar',
-  signup:'Создать аккаунт|Create account|Створити акаунт|Konto erstellen|Crear cuenta',
-  e_fill:'Введите почту и пароль|Enter email and password|Введіть пошту і пароль|E-Mail und Passwort eingeben|Introduce correo y contraseña',
-  e_email:'Неверный адрес почты|Invalid email address|Невірна адреса пошти|Ungültige E-Mail-Adresse|Correo no válido',
-  e_weak:'Пароль минимум 6 символов|Password must be at least 6 characters|Пароль мінімум 6 символів|Passwort mindestens 6 Zeichen|Contraseña de al menos 6 caracteres',
-  e_used:'Эта почта уже зарегистрирована. Нажмите «Войти»|This email is already registered. Tap "Sign in"|Ця пошта вже зареєстрована. Натисніть «Увійти»|Diese E-Mail ist bereits registriert. Tippe auf „Anmelden“|Este correo ya está registrado. Pulsa «Entrar»',
-  e_creds:'Неверная почта или пароль|Wrong email or password|Невірна пошта або пароль|Falsche E-Mail oder falsches Passwort|Correo o contraseña incorrectos',
-  e_many:'Слишком много попыток, подождите|Too many attempts, please wait|Забагато спроб, зачекайте|Zu viele Versuche, bitte warten|Demasiados intentos, espera',
-  e_net:'Нет связи с сервером|No connection to the server|Немає зв’язку з сервером|Keine Verbindung zum Server|Sin conexión con el servidor',
-  e_off:'Вход по почте не включён в Firebase|Email sign-in is not enabled in Firebase|Вхід за поштою не ввімкнено у Firebase|E-Mail-Anmeldung ist in Firebase nicht aktiviert|El acceso por correo no está activado en Firebase',
-  e_gen:'Ошибка|Error|Помилка|Fehler|Error',
-  reg_t:'Создай героя|Create your hero|Створи героя|Erstelle deinen Helden|Crea tu héroe',
-  nick:'Ник|Nickname|Нік|Spitzname|Apodo',
-  gender:'Пол|Gender|Стать|Geschlecht|Género',
-  male:'Мужчина|Male|Чоловік|Männlich|Hombre',
-  female:'Женщина|Female|Жінка|Weiblich|Mujer',
-  birth:'Дата рождения|Date of birth|Дата народження|Geburtsdatum|Fecha de nacimiento',
-  country:'Страна|Country|Країна|Land|País',
-  ui_lang:'Язык игры|Game language|Мова гри|Spielsprache|Idioma del juego',
-  s_country:'Найди свою страну…|Find your country…|Знайди свою країну…|Land suchen…|Busca tu país…',
-  s_lang:'Найди язык…|Find a language…|Знайди мову…|Sprache suchen…|Busca un idioma…',
-  next:'Далее|Next|Далі|Weiter|Siguiente',
-  start:'Начать|Start|Почати|Starten|Empezar',
-  back:'Назад|Back|Назад|Zurück|Atrás',
-  e_nick:'Ник от 2 до 16 символов|Nickname: 2 to 16 characters|Нік від 2 до 16 символів|Spitzname: 2 bis 16 Zeichen|Apodo: de 2 a 16 caracteres',
-  e_birth:'Укажи дату рождения (от 10 лет)|Enter your date of birth (10+ years)|Вкажи дату народження (від 10 років)|Gib dein Geburtsdatum an (ab 10 Jahren)|Indica tu fecha de nacimiento (desde 10 años)',
-  e_country:'Выбери страну из списка|Pick a country from the list|Обери країну зі списку|Wähle ein Land aus der Liste|Elige un país de la lista',
-  t_hero:'Выбери персонажа|Choose your character|Обери персонажа|Wähle deinen Charakter|Elige tu personaje',
-  t_hero1:'Твой персонаж|Your character|Твій персонаж|Dein Charakter|Tu personaje',
-  t_outfit:'Выбери одежду|Choose an outfit|Обери одяг|Wähle ein Outfit|Elige un atuendo',
-  age:'Возраст|Age|Вік|Alter|Edad',
-  settings:'Настройки|Settings|Налаштування|Einstellungen|Ajustes',
-  chg_lang:'Сменить язык приложения|Change app language|Змінити мову застосунку|App-Sprache ändern|Cambiar idioma de la app',
-  logout:'Выйти|Log out|Вийти|Abmelden|Salir',
-  save:'Сохранить|Save|Зберегти|Speichern|Guardar',
-  bday:'С днём рождения!|Happy birthday!|З днем народження!|Alles Gute zum Geburtstag!|¡Feliz cumpleaños!',
-  chg_birth:'Изменить дату рождения|Change date of birth|Змінити дату народження|Geburtsdatum ändern|Cambiar fecha de nacimiento',
-  chg_country:'Изменить страну|Change country|Змінити країну|Land ändern|Cambiar país'
-};
 
 export const t=k=>{
   const v=DICT[k];
@@ -120,6 +74,9 @@ export function applyStatic(){
   s('#go',t('next'));
   s('#pback',t('back'));
   s('#hudcap',t('profile'));
+  s('#hmapcap',t('map'));
+  s('#lobby-title',t('lobby_title'));
+  s('#lobby-hint',t('home_hint'));
   s('#lb_birth',t('birth'));
   s('#lb_country',t('country'));
   s('#lb_ui',t('ui_lang'));
