@@ -6,6 +6,7 @@ const CAP='font-size:12px;font-weight:700;letter-spacing:.3px;color:#fff;text-sh
 const GRP='display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer';
 const INV={ru:'Инвентарь',en:'Inventory',uk:'Інвентар',de:'Inventar',es:'Inventario'};
 const FRN={ru:'Друзья',en:'Friends',uk:'Друзі',de:'Freunde',es:'Amigos'};
+const MSN={ru:'Сообщения',en:'Messages',uk:'Повідомлення',de:'Nachrichten',es:'Mensajes'};
 
 let W={usd:0};
 const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
@@ -40,7 +41,7 @@ export function setAvatar(url){
   if(a&&a.tagName==='IMG'&&url)a.src=url;
 }
 
-export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends}){
+export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
   const hud=$('hud');
   hud.innerHTML='';
   hud.style.gap='14px';
@@ -112,6 +113,23 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends}){
     fr.appendChild(fcap);
     fr.onclick=onFriends;
     hud.appendChild(fr);
+  }
+
+  if(onMessages){
+    const ms=document.createElement('div');
+    ms.id='hudmsg';
+    ms.style.cssText=GRP+';position:relative';
+    const mgb=document.createElement('div');
+    mgb.className='hb';
+    mgb.style.fontSize='28px';
+    mgb.textContent='💬';
+    const mgc=document.createElement('div');
+    mgc.style.cssText=CAP;
+    mgc.textContent=MSN[getUI()]||MSN.en;
+    ms.appendChild(mgb);
+    ms.appendChild(mgc);
+    ms.onclick=onMessages;
+    hud.appendChild(ms);
   }
 
   const n=document.createElement('span');

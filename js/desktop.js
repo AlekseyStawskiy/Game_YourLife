@@ -140,8 +140,7 @@ export function openDesktop(ctx){
     {id:'work',icon:'💼',c:'#3e8bff',build:appWork},
     {id:'bank',icon:'🏦',c:'#2fb36a',build:appBank},
     {id:'settings',icon:'⚙️',c:'#7a86a8',build:appSettings},
-    {id:'shop',icon:'🛒',c:'#e0883a',build:appShop},
-    {id:'mail',icon:'📬',c:'#b05ad9',soon:true}
+    {id:'shop',icon:'🛒',c:'#e0883a',build:appShop}
   ];
 
   APPS.forEach(a=>{

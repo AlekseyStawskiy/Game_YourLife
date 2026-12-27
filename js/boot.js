@@ -18,6 +18,7 @@ const {openInventory,applyWorn,wornLook}=await import('./inventory.js?v='+V);
 const {openFun}=await import('./entertainment.js?v='+V);
 const {openCasino}=await import('./casino-games.js?v='+V);
 const {openFriends,publishProfile,countFriends}=await import('./friends.js?v='+V);
+const {openMessages,startMessages}=await import('./messages.js?v='+V);
 
 const P=(a,txt)=>{if(window.__p)window.__p(a,txt)};
 
@@ -159,7 +160,8 @@ export async function boot(scene){
     H=l;
     setAvatar(avatarURL(l));
   };
-  buildHud({p,avatar,onProfile:showOwn,onMap:openLobby,onInv:()=>openInventory(p,onLook),onFriends:()=>openFriends(p)});
+  buildHud({p,avatar,onProfile:showOwn,onMap:openLobby,onInv:()=>openInventory(p,onLook),onFriends:()=>openFriends(p),onMessages:()=>openMessages(p)});
+  startMessages(p);
   openLobby();
   if(held)hideLoader();
 }
