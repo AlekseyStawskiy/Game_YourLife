@@ -9,6 +9,7 @@ const GI='display:flex;flex-direction:column;align-items:center;gap:3px;cursor:p
 const INV={ru:'Инвентарь',en:'Inventory',uk:'Інвентар',de:'Inventar',es:'Inventario'};
 const FRN={ru:'Друзья',en:'Friends',uk:'Друзі',de:'Freunde',es:'Amigos'};
 const MSN={ru:'Сообщения',en:'Messages',uk:'Повідомлення',de:'Nachrichten',es:'Mensajes'};
+const NTF={ru:'Уведомления',en:'Alerts',uk:'Сповіщення',de:'Hinweise',es:'Avisos'};
 const HK='yl_hud_hidden';
 
 const st=document.createElement('style');
@@ -61,7 +62,7 @@ export function setAvatar(url){
   if(a&&a.tagName==='IMG'&&url)a.src=url;
 }
 
-export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
+export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages,onNotif}){
   const hud=$('hud');
   hud.innerHTML='';
   hud.style.gap='8px';
@@ -153,6 +154,22 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
     grp.appendChild(ms);
   }
 
+  if(onNotif){
+    const nt=document.createElement('div');
+    nt.id='hudnot';
+    nt.style.cssText=GI+';position:relative';
+    const nb=document.createElement('div');
+    nb.className='hb';
+    nb.textContent='🔔';
+    const nc=document.createElement('div');
+    nc.style.cssText=CAPG;
+    nc.textContent=NTF[getUI()]||NTF.en;
+    nt.appendChild(nb);
+    nt.appendChild(nc);
+    nt.onclick=onNotif;
+    grp.appendChild(nt);
+  }
+
   const tog=document.createElement('div');
   tog.id='hudtog';
   tog.style.cssText='position:relative;flex:none;align-self:center;width:32px;height:32px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(110,185,255,0.75);background:rgba(21,27,58,0.9);color:#fff;font:800 19px/28px sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.5);user-select:none';
@@ -165,10 +182,11 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
 
   let hidden=false;
   try{hidden=localStorage.getItem(HK)==='1'}catch(e){}
-  const unread=()=>{
-    const b=document.getElementById('hudmsgb');
+  const cnt=id=>{
+    const b=document.getElementById(id);
     return b?(Number(b.textContent)||0):0;
   };
+  const unread=()=>cnt('hudmsgb')+cnt('hudnotb');
   const sync=()=>{
     grp.style.display=hidden?'none':'flex';
     ar.textContent=hidden?'\u203a':'\u2039';

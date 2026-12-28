@@ -9,8 +9,8 @@ const {countryBy}=await import('./countries.js?v='+V);
 const {openProfile}=await import('./profile.js?v='+V);
 
 const TX={
-  ru:{title:'Друзья',empty:'Друзей пока нет',ph:'Добавить по нику',find:'Найти',nf:'Игрок не найден',self:'Это вы',add:'Добавить в друзья',isf:'В друзьях ✓',prof:'Профиль',err:'Нет связи, попробуйте ещё раз',perm:'Нет доступа: правила базы ещё не обновлены',list:'Ваши друзья'},
-  en:{title:'Friends',empty:'No friends yet',ph:'Add by nickname',find:'Find',nf:'Player not found',self:'This is you',add:'Add friend',isf:'Friends ✓',prof:'Profile',err:'No connection, try again',perm:'No access: database rules are not updated yet',list:'Your friends'}
+  ru:{title:'Друзья',empty:'Друзей пока нет',ph:'Добавить по нику',find:'Найти',nf:'Игрок не найден',self:'Это вы',add:'Добавить в друзья',isf:'В друзьях ✓',sent:'Запрос отправлен ✓',prof:'Профиль',err:'Нет связи, попробуйте ещё раз',perm:'Нет доступа: правила базы ещё не обновлены',list:'Ваши друзья'},
+  en:{title:'Friends',empty:'No friends yet',ph:'Add by nickname',find:'Find',nf:'Player not found',self:'This is you',add:'Add friend',isf:'Friends ✓',sent:'Request sent ✓',prof:'Profile',err:'No connection, try again',perm:'No access: database rules are not updated yet',list:'Your friends'}
 };
 const tx=k=>{
   const l=getUI();
@@ -59,8 +59,14 @@ async function isFriend(fuid){
   return s.exists();
 }
 
-async function addFriend(fuid,name){
-  await setDoc(doc(getDb(),'friends',getUid(),'list',fuid),{name:name||'?',at:serverTimestamp()});
+async function isPending(fuid){
+  const s=await getDoc(doc(getDb(),'friendRequests',fuid,'list',getUid()));
+  return s.exists();
+}
+
+async function sendRequest(fuid){
+  const me=window.__me;
+  await setDoc(doc(getDb(),'friendRequests',fuid,'list',getUid()),{name:(me&&me.name)||'?',at:serverTimestamp()});
 }
 
 async function findByNick(raw){
@@ -85,10 +91,13 @@ async function avatarOf(pub){
 
 async function showPlayer(uid,pub,afterAdd){
   const a=await avatarOf(pub);
-  let fr=false;
+  let fr=false,pd=false;
   try{fr=await isFriend(uid)}catch(e){}
-  openProfile(pub,a?a.H:null,{other:true,isFriend:fr,onAdd:async()=>{
-    await addFriend(uid,pub.name);
+  if(!fr){
+    try{pd=await isPending(uid)}catch(e){}
+  }
+  openProfile(pub,a?a.H:null,{other:true,isFriend:fr,pending:pd,doneText:tx('sent'),onAdd:async()=>{
+    await sendRequest(uid);
     if(afterAdd)afterAdd();
   }});
 }
@@ -206,18 +215,21 @@ export async function openFriends(p){
     if(r.uid===me){
       col.appendChild(mk('div','color:#8c97c9;font:600 13px sans-serif;text-align:center',tx('self')));
     }else{
-      let fr=false;
+      let fr=false,pd=false;
       try{fr=await isFriend(r.uid)}catch(e){}
-      const ba=mk('button','padding:8px 12px;border-radius:10px;border:0;background:'+(fr?'rgba(110,185,255,0.25)':'#66b3ff')+';color:'+(fr?'#cfd8ff':'#0a0f1e')+';font:700 14px sans-serif',fr?tx('isf'):tx('add'));
-      ba.disabled=fr;
+      if(!fr){
+        try{pd=await isPending(r.uid)}catch(e){}
+      }
+      const dis=fr||pd;
+      const ba=mk('button','padding:8px 12px;border-radius:10px;border:0;background:'+(dis?'rgba(110,185,255,0.25)':'#66b3ff')+';color:'+(dis?'#cfd8ff':'#0a0f1e')+';font:700 14px sans-serif',fr?tx('isf'):(pd?tx('sent'):tx('add')));
+      ba.disabled=dis;
       ba.onclick=async()=>{
         ba.disabled=true;
         try{
-          await addFriend(r.uid,pub.name);
-          ba.textContent=tx('isf');
+          await sendRequest(r.uid);
+          ba.textContent=tx('sent');
           ba.style.background='rgba(110,185,255,0.25)';
           ba.style.color='#cfd8ff';
-          refresh();
         }catch(e){
           ba.disabled=false;
           msg(tx(errKey(e)));

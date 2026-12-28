@@ -121,8 +121,8 @@ export function openProfile(p,H,opts){
   }
   if(O.other&&O.onAdd){
     const ab=document.createElement('button');
-    const done=()=>{
-      ab.textContent=ISF_T[lg]||ISF_T.en;
+    const done=txt=>{
+      ab.textContent=txt||ISF_T[lg]||ISF_T.en;
       ab.disabled=true;
       ab.style.background='rgba(110,185,255,0.25)';
       ab.style.color='#cfd8ff';
@@ -130,12 +130,13 @@ export function openProfile(p,H,opts){
     ab.textContent=ADD_T[lg]||ADD_T.en;
     ab.style.cssText='padding:13px 26px;border:0;border-radius:14px;background:#66b3ff;color:#0a0f1e;font:700 17px sans-serif';
     if(O.isFriend)done();
+    else if(O.pending)done(O.doneText);
     ab.onclick=async()=>{
       ab.disabled=true;
       try{
         await O.onAdd();
-        O.isFriend=true;
-        done();
+        O.pending=true;
+        done(O.doneText);
       }catch(e){
         ab.disabled=false;
       }
