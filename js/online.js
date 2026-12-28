@@ -18,9 +18,9 @@ const CHAT_TOP='calc(env(safe-area-inset-top,0px) + 14px)';
 const LIMIT=60;
 const PH={ru:'Сообщение в чат',uk:'Повідомлення в чат',en:'Chat message',de:'Chat-Nachricht',es:'Mensaje al chat'};
 const TX={
-  ru:{inv_btn:'Пригласить',inv_title:'Пригласить друга',inv_none:'Друзей пока нет',inv_go:'Позвать',inv_sent:'Приглашение отправлено ✓',inv_off:'Друг не в игре',inv_err:'Не удалось отправить',inv_noloc:'Сначала зайдите в локацию или дом',inv_guest:'В дом приглашает только хозяин',from_h:'{n} приглашает вас в свой дом',from_l:'{n} зовёт вас: {l}',acc:'Принять',dec:'Отклонить',host_left:'Хозяин вышел из дома',full:'Комната заполнена (60/60)',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
-  uk:{inv_btn:'Запросити',inv_title:'Запросити друга',inv_none:'Друзів поки немає',inv_go:'Покликати',inv_sent:'Запрошення надіслано ✓',inv_off:'Друг не в грі',inv_err:'Не вдалося надіслати',inv_noloc:'Спочатку зайдіть у локацію або дім',inv_guest:'У дім запрошує лише господар',from_h:'{n} запрошує вас у свій дім',from_l:'{n} кличе вас: {l}',acc:'Прийняти',dec:'Відхилити',host_left:'Господар вийшов з дому',full:'Кімната заповнена (60/60)',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
-  en:{inv_btn:'Invite',inv_title:'Invite a friend',inv_none:'No friends yet',inv_go:'Invite',inv_sent:'Invitation sent ✓',inv_off:'Friend is not in the game',inv_err:'Could not send',inv_noloc:'Enter a location or home first',inv_guest:'Only the host can invite to a home',from_h:'{n} invites you to their home',from_l:'{n} invites you: {l}',acc:'Accept',dec:'Decline',host_left:'The host left the home',full:'Room is full (60/60)',restaurant:'Restaurant',garden:'Garden',casino:'Casino'}
+  ru:{inv_btn:'Пригласить',inv_title:'Пригласить друга',inv_none:'Друзей пока нет',inv_go:'Позвать',inv_sent:'Приглашение отправлено ✓',inv_off:'Друг не в игре',inv_err:'Не удалось отправить',inv_noloc:'Сначала зайдите в локацию или дом',inv_guest:'В дом приглашает только хозяин',from_h:'{n} приглашает вас в свой дом',from_l:'{n} зовёт вас: {l}',acc:'Принять',dec:'Отклонить',host_left:'Хозяин вышел из дома',full:'Комната заполнена (60/60)',sys_join:'{n} присоединился к локации',sys_left:'{n} вышел из локации',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
+  uk:{inv_btn:'Запросити',inv_title:'Запросити друга',inv_none:'Друзів поки немає',inv_go:'Покликати',inv_sent:'Запрошення надіслано ✓',inv_off:'Друг не в грі',inv_err:'Не вдалося надіслати',inv_noloc:'Спочатку зайдіть у локацію або дім',inv_guest:'У дім запрошує лише господар',from_h:'{n} запрошує вас у свій дім',from_l:'{n} кличе вас: {l}',acc:'Прийняти',dec:'Відхилити',host_left:'Господар вийшов з дому',full:'Кімната заповнена (60/60)',sys_join:'{n} приєднався до локації',sys_left:'{n} вийшов з локації',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
+  en:{inv_btn:'Invite',inv_title:'Invite a friend',inv_none:'No friends yet',inv_go:'Invite',inv_sent:'Invitation sent ✓',inv_off:'Friend is not in the game',inv_err:'Could not send',inv_noloc:'Enter a location or home first',inv_guest:'Only the host can invite to a home',from_h:'{n} invites you to their home',from_l:'{n} invites you: {l}',acc:'Accept',dec:'Decline',host_left:'The host left the home',full:'Room is full (60/60)',sys_join:'{n} joined the location',sys_left:'{n} left the location',restaurant:'Restaurant',garden:'Garden',casino:'Casino'}
 };
 const T=k=>{
   const d=TX[getUI()]||TX.en;
@@ -32,9 +32,11 @@ const SVG_A='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke=
 const ICON_OPEN=SVG_A+BUBBLE+'<circle cx="8" cy="10.5" r="1.1" fill="#fff"/><circle cx="12" cy="10.5" r="1.1" fill="#fff"/><circle cx="16" cy="10.5" r="1.1" fill="#fff"/></svg>';
 const ICON_CLOSE=SVG_A+BUBBLE+'<path d="M9.3 7.8l5.4 5.4M14.7 7.8l-5.4 5.4"/></svg>';
 const ICON_INV='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 8v6M16 11h6"/></svg>';
+const PPL='\uD83D\uDC65 ';
 
 let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,SID='';
 let pendingGuest=null,isGuest=false,hostSeen=false,hostTok='',kicking=false,lastInv=0,invEl=null,trackNow=null;
+let parked=false,synced=false,accts=new Map();
 const known=new Set();
 const looks=new Map();
 const okPt=p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[0])<30&&Math.abs(p[1])<30;
@@ -180,9 +182,13 @@ function chatUI(){
   const inv=document.createElement('button');
   inv.innerHTML=ICON_INV+'<span>'+T('inv_btn')+'</span>';
   inv.style.cssText='height:40px;padding:0 14px;border-radius:20px;border:1px solid rgba(110,185,255,0.7);background:rgba(10,16,48,0.82);color:#fff;font:600 14px sans-serif;display:flex;align-items:center;gap:6px;flex:none';
+  const cnt=document.createElement('div');
+  cnt.textContent=PPL+'\u2026';
+  cnt.style.cssText='height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(127,211,154,0.7);background:rgba(10,16,48,0.82);color:#7fd39a;font:700 14px sans-serif;display:flex;align-items:center;flex:none;white-space:nowrap';
   const tg=document.createElement('button');
   tg.style.cssText='width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(110,185,255,0.7);background:rgba(10,16,48,0.82);padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(110,185,255,0.3)';
   tools.appendChild(inv);
+  tools.appendChild(cnt);
   tools.appendChild(tg);
   wrap.appendChild(list);
   wrap.appendChild(row);
@@ -191,12 +197,18 @@ function chatUI(){
   btn.onclick=sendChat;
   inv.onclick=openInvite;
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
-  ui={wrap,list,inp,btn,tg,row,tools,inv,col:false,sh:false,prev:false};
+  ui={wrap,list,inp,btn,tg,row,tools,inv,cnt,col:false,sh:false,prev:false};
   tg.onclick=()=>setCol(!ui.col);
   let c=false;
   try{c=localStorage.getItem('yl_chat_col')==='1'}catch(e){}
   setCol(c);
   return ui;
+}
+
+function setCount(n){
+  if(!ui||!ui.cnt)return;
+  const pub=PUBLIC.indexOf(curLoc)>=0;
+  ui.cnt.textContent=PPL+(pub?Math.min(n,LIMIT)+'/'+LIMIT:n);
 }
 
 function rowFor(m){
@@ -243,6 +255,16 @@ function addMsg(name,g,f,text,mine){
   if(near||mine)u.list.scrollTop=u.list.scrollHeight;
 }
 
+function addSys(text){
+  const u=chatUI();
+  const near=u.list.scrollHeight-u.list.scrollTop-u.list.clientHeight<60;
+  const d=document.createElement('div');
+  d.textContent=text;
+  d.style.cssText='padding:4px 10px;border-radius:12px;background:rgba(8,14,44,0.62);border:1px solid rgba(160,175,230,0.3);color:#bcc8f2;font:600 12px sans-serif;max-width:100%;box-sizing:border-box;word-break:break-word;flex:none;text-shadow:0 1px 3px #000';
+  u.list.appendChild(d);
+  if(near)u.list.scrollTop=u.list.scrollHeight;
+}
+
 function sendChat(){
   if(!ui||!ch||!curLoc)return;
   const text=ui.inp.value.trim().slice(0,120);
@@ -276,7 +298,10 @@ async function leave(){
   if(g&&g.remoteClear)g.remoteClear();
   known.clear();
   looks.clear();
-  if(ui)ui.list.innerHTML='';
+  if(ui){
+    ui.list.innerHTML='';
+    ui.cnt.textContent=PPL+'\u2026';
+  }
   const c=ch;
   ch=null;
   curLoc=null;
@@ -284,6 +309,9 @@ async function leave(){
   hostSeen=false;
   hostTok='';
   trackNow=null;
+  parked=false;
+  synced=false;
+  accts=new Map();
   if(c&&sb){
     try{await sb.removeChannel(c)}catch(e){}
   }
@@ -313,6 +341,7 @@ async function applyLook(id,g,f){
 function sync(channel){
   const g=window.game;
   const st=channel.presenceState();
+  const me=getUid();
   if(isGuest&&!kicking){
     const hs=Object.keys(st).some(k=>{
       const m=(st[k]&&st[k][0])||{};
@@ -324,26 +353,37 @@ function sync(channel){
       return;
     }
   }
+  const best=new Map();
+  const cur=new Map();
+  Object.keys(st).forEach(k=>{
+    const m=(st[k]&&st[k][0])||{};
+    const u=k.split('_')[0];
+    const tt=Number(m.t)||0;
+    if(!best.has(u)||tt<best.get(u))best.set(u,tt);
+    if(!cur.has(u))cur.set(u,String(m.name||'?').slice(0,24));
+  });
   if(!kicking&&PUBLIC.indexOf(curLoc)>=0){
-    const best=new Map();
-    Object.keys(st).forEach(k=>{
-      const m=(st[k]&&st[k][0])||{};
-      const u=k.split('_')[0];
-      const tt=Number(m.t)||0;
-      if(!best.has(u)||tt<best.get(u))best.set(u,tt);
-    });
-    const mine=getUid();
-    if(mine&&best.has(mine)){
+    if(me&&best.has(me)){
       const arr=Array.from(best.entries()).sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1));
-      const rank=arr.findIndex(e=>e[0]===mine);
+      const rank=arr.findIndex(e=>e[0]===me);
       if(rank>=LIMIT){
         kick('full');
         return;
       }
     }
   }
+  setCount(cur.size);
+  if(synced){
+    cur.forEach((nm,u)=>{
+      if(!accts.has(u)&&u!==me)addSys(T('sys_join').replace('{n}',nm));
+    });
+    accts.forEach((nm,u)=>{
+      if(!cur.has(u)&&u!==me)addSys(T('sys_left').replace('{n}',nm));
+    });
+  }
+  synced=true;
+  accts=cur;
   if(!g||!g.remoteSet)return;
-  const me=getUid();
   const now=new Set();
   Object.keys(st).forEach(k=>{
     if(k===SID||(me&&k.indexOf(me+'_')===0))return;
@@ -427,6 +467,7 @@ async function join(id){
       if(s==='SUBSCRIBED'&&t===tok){
         lastLook=lookKey();
         track();
+        addSys(T('sys_join').replace('{n}',myName));
         if(isGuest){
           setTimeout(()=>{
             if(isGuest&&ch===channel&&!hostSeen)kick();
@@ -435,7 +476,7 @@ async function join(id){
         clearInterval(hb);
         let n=0;
         hb=setInterval(()=>{
-          if(document.hidden)return;
+          if(document.hidden||parked)return;
           n++;
           const k=lookKey();
           if(k!==lastLook||n%5===0){
@@ -633,10 +674,26 @@ export function startOnline(){
   clearInterval(vis);
   vis=setInterval(()=>{
     if(!ui)return;
+    const lob=!!document.getElementById('lobby-hint');
+    if(ch&&curLoc&&PUBLIC.indexOf(curLoc)>=0){
+      if(lob&&!parked){
+        parked=true;
+        try{
+          const r=ch.untrack();
+          if(r&&r.catch)r.catch(()=>{});
+        }catch(e){}
+      }else if(!lob&&parked){
+        parked=false;
+        if(trackNow){
+          trackNow();
+          addSys(T('sys_join').replace('{n}',myName));
+        }
+      }
+    }
     const sh=shiftOn();
     setShiftMode(sh);
     const typing=document.activeElement===ui.inp;
-    const show=typing||(!!curLoc&&(sh||!document.getElementById('lobby-hint')));
+    const show=typing||(!!curLoc&&(sh||!lob));
     ui.wrap.style.display=show?'flex':'none';
   },400);
   window.addEventListener('pagehide',()=>{leave()});
@@ -647,7 +704,7 @@ export function startOnline(){
         const r=ch.untrack();
         if(r&&r.catch)r.catch(()=>{});
       }catch(e){}
-    }else if(trackNow){
+    }else if(trackNow&&!parked){
       trackNow();
     }
   });
