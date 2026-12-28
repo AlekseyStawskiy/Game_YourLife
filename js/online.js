@@ -99,7 +99,7 @@ function setShiftMode(on){
 function chatUI(){
   if(ui)return ui;
   const st=document.createElement('style');
-  st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}#yl-chatlist.col{max-height:none!important;overflow:hidden}#yl-chatlist.col>div:not(:last-child){display:none}';
+  st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}#yl-chatlist.col{max-height:none!important;overflow:hidden!important}#yl-chatlist.col>div:not(:last-child){display:none!important}';
   document.head.appendChild(st);
   const wrap=document.createElement('div');
   wrap.style.cssText='position:fixed;left:92px;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:19;display:none;flex-direction:column;gap:6px;font-family:sans-serif;pointer-events:none';
