@@ -90,6 +90,17 @@ function toast(txt){
   setTimeout(()=>{if(d.parentNode)d.parentNode.removeChild(d)},3500);
 }
 
+function refreshCol(){
+  if(!ui)return;
+  const k=ui.list.children;
+  for(let i=0;i<k.length;i++)k[i].classList.remove('show');
+  for(let i=k.length-1;i>=0;i--){
+    if(k[i].dataset.sys==='1'&&k[i].dataset.old==='1')continue;
+    k[i].classList.add('show');
+    break;
+  }
+}
+
 function setCol(v,nosave){
   if(!ui)return;
   ui.col=!!v;
@@ -107,6 +118,7 @@ function setCol(v,nosave){
     w.backdropFilter='none';
     w.webkitBackdropFilter='none';
     w.padding='0';
+    refreshCol();
   }else{
     w.background='rgba(10,16,48,0.28)';
     w.border='1px solid rgba(110,185,255,0.55)';
@@ -153,7 +165,7 @@ function setShiftMode(on){
 function chatUI(){
   if(ui)return ui;
   const st=document.createElement('style');
-  st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}#yl-chatlist.col{max-height:none!important;overflow:hidden!important}#yl-chatlist.col>div:not(:last-child){display:none!important}';
+  st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}#yl-chatlist.col{max-height:none!important;overflow:hidden!important}#yl-chatlist.col>div{display:none!important}#yl-chatlist.col>div.show{display:flex!important}';
   document.head.appendChild(st);
   const wrap=document.createElement('div');
   wrap.style.cssText='position:fixed;left:92px;right:10px;top:'+CHAT_TOP+';z-index:19;display:none;flex-direction:column;gap:6px;font-family:sans-serif;pointer-events:none;box-sizing:border-box;border-radius:20px';
@@ -252,6 +264,7 @@ function addMsg(name,g,f,text,mine){
   const m={n:name,g:g||'',f:f||'',t:text};
   const near=u.list.scrollHeight-u.list.scrollTop-u.list.clientHeight<60;
   u.list.appendChild(rowFor(m));
+  refreshCol();
   if(near||mine)u.list.scrollTop=u.list.scrollHeight;
 }
 
@@ -260,8 +273,14 @@ function addSys(text){
   const near=u.list.scrollHeight-u.list.scrollTop-u.list.clientHeight<60;
   const d=document.createElement('div');
   d.textContent=text;
+  d.dataset.sys='1';
   d.style.cssText='padding:4px 10px;border-radius:12px;background:rgba(8,14,44,0.62);border:1px solid rgba(160,175,230,0.3);color:#bcc8f2;font:600 12px sans-serif;max-width:100%;box-sizing:border-box;word-break:break-word;flex:none;text-shadow:0 1px 3px #000';
   u.list.appendChild(d);
+  refreshCol();
+  setTimeout(()=>{
+    d.dataset.old='1';
+    refreshCol();
+  },6000);
   if(near)u.list.scrollTop=u.list.scrollHeight;
 }
 
