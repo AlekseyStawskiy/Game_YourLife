@@ -33,7 +33,7 @@ const ICON_CLOSE=SVG_A+BUBBLE+'<path d="M9.3 7.8l5.4 5.4M14.7 7.8l-5.4 5.4"/></s
 const ICON_INV='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 8v6M16 11h6"/></svg>';
 
 let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,SID='';
-let pendingGuest=null,isGuest=false,hostSeen=false,hostTok='',kicking=false,lastInv=0,invEl=null;
+let pendingGuest=null,isGuest=false,hostSeen=false,hostTok='',kicking=false,lastInv=0,invEl=null,trackNow=null;
 const known=new Set();
 const looks=new Map();
 const okPt=p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[0])<30&&Math.abs(p[1])<30;
@@ -282,6 +282,7 @@ async function leave(){
   isGuest=false;
   hostSeen=false;
   hostTok='';
+  trackNow=null;
   if(c&&sb){
     try{await sb.removeChannel(c)}catch(e){}
   }
@@ -323,9 +324,10 @@ function sync(channel){
     }
   }
   if(!g||!g.remoteSet)return;
+  const me=getUid();
   const now=new Set();
   Object.keys(st).forEach(k=>{
-    if(k===SID)return;
+    if(k===SID||(me&&k.indexOf(me+'_')===0))return;
     const m=(st[k]&&st[k][0])||{};
     const nm=String(m.name||'?').slice(0,24);
     const x=Math.max(-30,Math.min(30,Number(m.x)||0));
@@ -381,6 +383,7 @@ async function join(id){
       if(r&&r.catch)r.catch(()=>{});
     }catch(e){}
   };
+  trackNow=track;
   const lookKey=()=>{
     const lk=myLook();
     return lk?lk.g+'|'+lk.f:'';
@@ -412,6 +415,7 @@ async function join(id){
         clearInterval(hb);
         let n=0;
         hb=setInterval(()=>{
+          if(document.hidden)return;
           n++;
           const k=lookKey();
           if(k!==lastLook||n%5===0){
@@ -616,6 +620,17 @@ export function startOnline(){
     ui.wrap.style.display=show?'flex':'none';
   },400);
   window.addEventListener('pagehide',()=>{leave()});
+  document.addEventListener('visibilitychange',()=>{
+    if(!ch)return;
+    if(document.hidden){
+      try{
+        const r=ch.untrack();
+        if(r&&r.catch)r.catch(()=>{});
+      }catch(e){}
+    }else if(trackNow){
+      trackNow();
+    }
+  });
   startInbox();
   const loc=g.getLocation&&g.getLocation();
   if(loc)join(loc);
