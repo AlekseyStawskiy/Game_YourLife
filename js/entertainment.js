@@ -36,6 +36,7 @@ function icon(j){
 
 export function openFun(onPick){
   const sh=sheet(tr('title'));
+  const items=[];
   FUN.forEach(j=>{
     const b=document.createElement('button');
     b.style.cssText=BTN+';display:flex;align-items:center;gap:14px';
@@ -56,5 +57,7 @@ export function openFun(onPick){
       onPick(j);
     };
     sh.card.appendChild(b);
+    items.push({loc:j.loc,el:b});
   });
+  import('./counts.js?v='+V).then(m=>m.liveCounts(sh.card,items)).catch(()=>{});
 }

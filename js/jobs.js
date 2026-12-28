@@ -31,6 +31,7 @@ function jobIcon(j){
 
 export function openJobs(onStart){
   const sh=sheet(t('jobs'));
+  const items=[];
   JOBS.forEach(j=>{
     const lvl=getJobLevel(j.id);
     const pay=payTiers(j.id,lvl)[0];
@@ -59,5 +60,7 @@ export function openJobs(onStart){
       onStart(j);
     };
     sh.card.appendChild(b);
+    items.push({loc:j.loc,el:b});
   });
+  import('./counts.js?v='+V).then(m=>m.liveCounts(sh.card,items)).catch(()=>{});
 }
