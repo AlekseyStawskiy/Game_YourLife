@@ -4,6 +4,8 @@ const {snd}=await import('./casino-sound.js?v='+V);
 const SYM=['🍒','🍋','🔔','⭐','💎','7️⃣','👑'];
 const SLINES=[[0,0,0,0],[1,1,1,1],[2,2,2,2],[0,1,1,0],[2,1,1,2]];
 const CH=72,GAP=7,P=CH+GAP;
+const BASE_BG='#fff8e0',CROWN_BG='#e0283c',CROWN_HI='#ff5266';
+const baseOf=s=>s===6?CROWN_BG:BASE_BG;
 let sty=false;
 function style(){
   if(sty)return;
@@ -23,7 +25,7 @@ export function makeSlots(c,H){
     const strip=el('div','position:absolute;left:0;right:0;top:0;will-change:transform');
     const items=[];
     for(let k=0;k<4;k++){
-      const d=el('div','height:'+CH+'px;margin-bottom:'+GAP+'px;border-radius:12px;background:#fff8e0;display:flex;align-items:center;justify-content:center;font-size:42px;box-sizing:border-box');
+      const d=el('div','height:'+CH+'px;margin-bottom:'+GAP+'px;border-radius:12px;background:'+BASE_BG+';display:flex;align-items:center;justify-content:center;font-size:42px;box-sizing:border-box');
       items.push(d);
       strip.appendChild(d);
     }
@@ -31,7 +33,10 @@ export function makeSlots(c,H){
     const syms=[rnd(6),rnd(6),rnd(6),rnd(6)];
     let o=0,mode='rest',raf=0,snap=false;
     const draw=()=>{
-      for(let k=0;k<4;k++)items[k].textContent=SYM[syms[k]];
+      for(let k=0;k<4;k++){
+        items[k].textContent=SYM[syms[k]];
+        if(items[k].dataset.hl!=='1')items[k].style.background=baseOf(syms[k]);
+      }
       strip.style.transform='translateY('+(o-P)+'px)';
     };
     const spin=()=>{
@@ -96,7 +101,7 @@ export function makeSlots(c,H){
       strip.style.filter='none';
     };
     draw();
-    return {win,spin,stop,abort,snapNow:()=>{snap=true},cell:r=>items[r+1]};
+    return {win,spin,stop,abort,snapNow:()=>{snap=true},cell:r=>items[r+1],symAt:r=>syms[r+1],redraw:draw};
   };
 
   const head=el('div','display:flex;align-items:center;justify-content:center;gap:10px;position:relative;width:100%;max-width:380px');
@@ -175,12 +180,14 @@ export function makeSlots(c,H){
       for(let k=0;k<3;k++){
         const d=r.cell(k);
         d.style.animation='none';
-        d.style.background='#fff8e0';
         d.style.border='0';
+        d.dataset.hl='0';
+        d.style.background=baseOf(r.symAt(k));
       }
     });
   };
   const hl=(d,bg)=>{
+    d.dataset.hl='1';
     d.style.background=bg;
     d.style.border='2px solid #ffd24a';
     d.style.animation='slGlow2 0.7s infinite';
@@ -188,13 +195,16 @@ export function makeSlots(c,H){
   const showWins=wins=>{
     wins.forEach(w=>{
       const L=SLINES[w.line];
-      for(let k=0;k<w.k;k++)hl(reels[k].cell(L[k]),'#fff3b0');
+      for(let k=0;k<w.k;k++){
+        const cell=reels[k].cell(L[k]);
+        hl(cell,reels[k].symAt(L[k])===6?CROWN_HI:'#fff3b0');
+      }
     });
   };
   const markCrowns=g=>{
     for(let col=0;col<4;col++){
       for(let r=0;r<3;r++){
-        if(g[col][r]===6)hl(reels[col].cell(r),'#ffe58a');
+        if(g[col][r]===6)hl(reels[col].cell(r),CROWN_HI);
       }
     }
   };
