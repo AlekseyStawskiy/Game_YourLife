@@ -1,26 +1,47 @@
+import {doc,getDoc,getDocs,collection} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
 const V=window.__v||'0';
-const {getUid}=await import('./auth.js?v='+V);
+const {getUid,getDb}=await import('./auth.js?v='+V);
 const {HEADS,getHead}=await import('./character.js?v='+V);
 const {ITEMS}=await import('./items.js?v='+V);
 const {getWallet}=await import('./economy.js?v='+V);
 const {getUI}=await import('./i18n.js?v='+V);
+const {sheet,BTN}=await import('./util.js?v='+V);
+const {hideLobby}=await import('./lobby.js?v='+V);
+const {closeFriends}=await import('./friends.js?v='+V);
 
 const SB_URL='https://hjxmgesnhnrtzxhxyshe.supabase.co';
 const SB_KEY='sb_publishable_'+'BPGk7qmourugUzWD8LL7oQ_P7CraCbV';
 const PUBLIC=['restaurant','garden','casino'];
 const HOUSES=['home','neon_loft','crimson_den'];
 const PH={ru:'Сообщение в чат',uk:'Повідомлення в чат',en:'Chat message',de:'Chat-Nachricht',es:'Mensaje al chat'};
+const TX={
+  ru:{inv_btn:'Пригласить',inv_title:'Пригласить друга',inv_none:'Друзей пока нет',inv_go:'Позвать',inv_sent:'Приглашение отправлено ✓',inv_off:'Друг не в игре',inv_err:'Не удалось отправить',inv_noloc:'Сначала зайдите в локацию или дом',inv_guest:'В дом приглашает только хозяин',from_h:'{n} приглашает вас в свой дом',from_l:'{n} зовёт вас: {l}',acc:'Принять',dec:'Отклонить',host_left:'Хозяин вышел из дома',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
+  uk:{inv_btn:'Запросити',inv_title:'Запросити друга',inv_none:'Друзів поки немає',inv_go:'Покликати',inv_sent:'Запрошення надіслано ✓',inv_off:'Друг не в грі',inv_err:'Не вдалося надіслати',inv_noloc:'Спочатку зайдіть у локацію або дім',inv_guest:'У дім запрошує лише господар',from_h:'{n} запрошує вас у свій дім',from_l:'{n} кличе вас: {l}',acc:'Прийняти',dec:'Відхилити',host_left:'Господар вийшов з дому',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
+  en:{inv_btn:'Invite',inv_title:'Invite a friend',inv_none:'No friends yet',inv_go:'Invite',inv_sent:'Invitation sent ✓',inv_off:'Friend is not in the game',inv_err:'Could not send',inv_noloc:'Enter a location or home first',inv_guest:'Only the host can invite to a home',from_h:'{n} invites you to their home',from_l:'{n} invites you: {l}',acc:'Accept',dec:'Decline',host_left:'The host left the home',restaurant:'Restaurant',garden:'Garden',casino:'Casino'}
+};
+const T=k=>{
+  const d=TX[getUI()]||TX.en;
+  return d[k]||TX.en[k]||k;
+};
 
 const BUBBLE='<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H10l-4.5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>';
 const SVG_A='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">';
 const ICON_OPEN=SVG_A+BUBBLE+'<circle cx="8" cy="10.5" r="1.1" fill="#fff"/><circle cx="12" cy="10.5" r="1.1" fill="#fff"/><circle cx="16" cy="10.5" r="1.1" fill="#fff"/></svg>';
 const ICON_CLOSE=SVG_A+BUBBLE+'<path d="M9.3 7.8l5.4 5.4M14.7 7.8l-5.4 5.4"/></svg>';
+const ICON_INV='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 8v6M16 11h6"/></svg>';
 
 let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,SID='';
+let pendingGuest=null,isGuest=false,hostSeen=false,hostTok='',kicking=false,lastInv=0,invEl=null;
 const known=new Set();
 const looks=new Map();
 const okPt=p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[0])<30&&Math.abs(p[1])<30;
 const okF=f=>typeof f==='string'&&f.length>3&&f.length<200&&!/\.\.|:|^\/|\\/.test(f)&&/\.(jpe?g|png|webp)$/i.test(f);
+const randHex=()=>{
+  const a=new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.from(a).map(x=>x.toString(16).padStart(2,'0')).join('');
+};
 
 function myLook(){
   const p=window.__me;
@@ -57,15 +78,23 @@ function nickColor(s){
   return 'hsl('+(h%360)+',75%,72%)';
 }
 
+function toast(txt){
+  const d=document.createElement('div');
+  d.textContent=txt;
+  d.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);z-index:90;padding:10px 16px;border-radius:16px;background:rgba(8,14,44,0.92);border:1px solid rgba(110,185,255,0.7);color:#fff;font:600 15px sans-serif;max-width:80%;text-align:center';
+  document.body.appendChild(d);
+  setTimeout(()=>{if(d.parentNode)d.parentNode.removeChild(d)},3500);
+}
+
 function setCol(v,nosave){
   if(!ui)return;
   ui.col=!!v;
   if(!nosave){try{localStorage.setItem('yl_chat_col',v?'1':'0')}catch(e){}}
   ui.list.classList.toggle('col',ui.col);
-  ui.inp.style.display=ui.col?'none':'';
-  ui.btn.style.display=ui.col?'none':'';
+  ui.row.style.display=ui.col?'none':'flex';
+  ui.inv.style.display=ui.col?'none':'flex';
+  ui.tools.style.justifyContent=ui.col?'flex-end':'space-between';
   ui.tg.innerHTML=ui.col?ICON_OPEN:ICON_CLOSE;
-  ui.row.style.justifyContent=ui.col?'flex-end':'flex-start';
   const w=ui.wrap.style;
   if(ui.col){
     w.background='transparent';
@@ -142,17 +171,25 @@ function chatUI(){
   const btn=document.createElement('button');
   btn.textContent='\u2192';
   btn.style.cssText='width:42px;height:42px;border-radius:14px;border:0;background:#66b3ff;color:#0a0f1e;font:800 20px sans-serif;padding:0;flex:none';
-  const tg=document.createElement('button');
-  tg.style.cssText='width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(110,185,255,0.7);background:rgba(10,16,48,0.82);padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(110,185,255,0.3)';
   row.appendChild(inp);
   row.appendChild(btn);
-  row.appendChild(tg);
+  const tools=document.createElement('div');
+  tools.style.cssText='display:flex;gap:6px;pointer-events:auto;align-items:center;justify-content:space-between';
+  const inv=document.createElement('button');
+  inv.innerHTML=ICON_INV+'<span>'+T('inv_btn')+'</span>';
+  inv.style.cssText='height:40px;padding:0 14px;border-radius:20px;border:1px solid rgba(110,185,255,0.7);background:rgba(10,16,48,0.82);color:#fff;font:600 14px sans-serif;display:flex;align-items:center;gap:6px;flex:none';
+  const tg=document.createElement('button');
+  tg.style.cssText='width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(110,185,255,0.7);background:rgba(10,16,48,0.82);padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(110,185,255,0.3)';
+  tools.appendChild(inv);
+  tools.appendChild(tg);
   wrap.appendChild(list);
   wrap.appendChild(row);
+  wrap.appendChild(tools);
   document.body.appendChild(wrap);
   btn.onclick=sendChat;
+  inv.onclick=openInvite;
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
-  ui={wrap,list,inp,btn,tg,row,col:false,sh:false,prev:false};
+  ui={wrap,list,inp,btn,tg,row,tools,inv,col:false,sh:false,prev:false};
   tg.onclick=()=>setCol(!ui.col);
   let c=false;
   try{c=localStorage.getItem('yl_chat_col')==='1'}catch(e){}
@@ -241,9 +278,22 @@ async function leave(){
   const c=ch;
   ch=null;
   curLoc=null;
+  isGuest=false;
+  hostSeen=false;
+  hostTok='';
   if(c&&sb){
     try{await sb.removeChannel(c)}catch(e){}
   }
+}
+
+function kick(){
+  if(kicking)return;
+  kicking=true;
+  leave().then(()=>{
+    kicking=false;
+    toast(T('host_left'));
+    if(window.__lobby)window.__lobby();
+  });
 }
 
 async function applyLook(id,g,f){
@@ -259,8 +309,19 @@ async function applyLook(id,g,f){
 
 function sync(channel){
   const g=window.game;
-  if(!g||!g.remoteSet)return;
   const st=channel.presenceState();
+  if(isGuest&&!kicking){
+    const hs=Object.keys(st).some(k=>{
+      const m=(st[k]&&st[k][0])||{};
+      return m.r==='h';
+    });
+    if(hs)hostSeen=true;
+    else if(hostSeen){
+      kick();
+      return;
+    }
+  }
+  if(!g||!g.remoteSet)return;
   const now=new Set();
   Object.keys(st).forEach(k=>{
     if(k===SID)return;
@@ -290,18 +351,32 @@ async function join(id){
   const uid=getUid(),g=window.game;
   if(!uid||!g)return;
   if(!SID)SID=uid+'_'+Math.random().toString(36).slice(2,6);
+  let roomKey='';
+  if(house){
+    if(pendingGuest&&pendingGuest.loc===id&&Date.now()-pendingGuest.ts<20000){
+      isGuest=true;
+      roomKey=pendingGuest.tok;
+    }else{
+      isGuest=false;
+      hostTok=randHex();
+      roomKey=hostTok;
+    }
+    pendingGuest=null;
+  }
+  hostSeen=false;
+  const role=house?(isGuest?'g':'h'):'';
   let c;
   try{c=await client()}catch(e){return}
   if(t!==tok)return;
   curLoc=id;
   chatUI();
-  const name=house?'house:'+uid+':'+id:'loc:'+id;
+  const name=house?'house:'+roomKey:'loc:'+id;
   const channel=c.channel(name,{config:{presence:{key:SID},broadcast:{self:false}}});
   const track=()=>{
     const p=(g.getPos&&g.getPos())||[0,0];
     const lk=myLook()||{};
     try{
-      const r=channel.track({name:myName,x:Number(p[0].toFixed(2)),z:Number(p[1].toFixed(2)),g:lk.g||'',f:lk.f||''});
+      const r=channel.track({name:myName,x:Number(p[0].toFixed(2)),z:Number(p[1].toFixed(2)),g:lk.g||'',f:lk.f||'',r:role});
       if(r&&r.catch)r.catch(()=>{});
     }catch(e){}
   };
@@ -328,6 +403,11 @@ async function join(id){
       if(s==='SUBSCRIBED'&&t===tok){
         lastLook=lookKey();
         track();
+        if(isGuest){
+          setTimeout(()=>{
+            if(isGuest&&ch===channel&&!hostSeen)kick();
+          },4000);
+        }
         clearInterval(hb);
         let n=0;
         hb=setInterval(()=>{
@@ -343,11 +423,172 @@ async function join(id){
   ch=channel;
 }
 
+async function sendInvite(fuid){
+  if(!curLoc)return 'noloc';
+  const house=HOUSES.indexOf(curLoc)>=0;
+  if(house&&(isGuest||!hostTok))return 'guest';
+  const payload={k:house?'h':'l',from:getUid(),loc:curLoc,ts:Date.now()};
+  if(house)payload.tok=hostTok;
+  let c;
+  try{c=await client()}catch(e){return 'err'}
+  const channel=c.channel('inbox:'+fuid,{config:{presence:{key:'s'+Math.random().toString(36).slice(2,8)},broadcast:{self:false}}});
+  channel.on('presence',{event:'sync'},()=>{});
+  const drop=async()=>{try{await sb.removeChannel(channel)}catch(e){}};
+  const ok=await new Promise(res=>{
+    let done=false;
+    const to=setTimeout(()=>{if(!done){done=true;res(false)}},6000);
+    channel.subscribe(s=>{
+      if(done)return;
+      if(s==='SUBSCRIBED'){done=true;clearTimeout(to);res(true)}
+      else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){done=true;clearTimeout(to);res(false)}
+    });
+  });
+  if(!ok){await drop();return 'err'}
+  await new Promise(r=>setTimeout(r,900));
+  const online=Object.keys(channel.presenceState()).length>0;
+  if(!online){await drop();return 'offline'}
+  try{
+    await channel.send({type:'broadcast',event:'inv',payload});
+  }catch(e){
+    await drop();
+    return 'err';
+  }
+  await drop();
+  return 'ok';
+}
+
+async function openInvite(){
+  const sh=sheet(T('inv_title'));
+  const st=document.createElement('div');
+  st.style.cssText='color:#cfd8ff;font:600 14px sans-serif;text-align:center;min-height:18px';
+  sh.card.appendChild(st);
+  const items=[];
+  try{
+    const s=await getDocs(collection(getDb(),'friends',getUid(),'list'));
+    s.forEach(d=>items.push({uid:d.id,name:String((d.data()&&d.data().name)||'?').slice(0,24)}));
+  }catch(e){
+    st.textContent=T('inv_err');
+    return;
+  }
+  if(!items.length){
+    st.textContent=T('inv_none');
+    return;
+  }
+  items.sort((a,b)=>a.name.localeCompare(b.name));
+  const MSG={ok:'inv_sent',offline:'inv_off',err:'inv_err',noloc:'inv_noloc',guest:'inv_guest'};
+  items.forEach(f=>{
+    const b=document.createElement('button');
+    b.style.cssText=BTN+';display:flex;justify-content:space-between;align-items:center;gap:10px';
+    const n=document.createElement('span');
+    n.textContent=f.name;
+    n.style.cssText='font:700 16px sans-serif;color:#fff;min-width:0;word-break:break-word';
+    const a=document.createElement('span');
+    a.textContent=T('inv_go');
+    a.style.cssText='font:600 14px sans-serif;color:#66b3ff;flex:none';
+    b.appendChild(n);
+    b.appendChild(a);
+    b.onclick=async()=>{
+      b.disabled=true;
+      st.textContent='\u2026';
+      const r=await sendInvite(f.uid);
+      st.textContent=T(MSG[r]||'inv_err');
+      b.disabled=false;
+    };
+    sh.card.appendChild(b);
+  });
+}
+
+function closeInv(){
+  if(invEl&&invEl.parentNode)invEl.parentNode.removeChild(invEl);
+  invEl=null;
+}
+
+function acceptInvite(inv){
+  if(shiftOn())return;
+  try{closeFriends()}catch(e){}
+  try{
+    const a=document.getElementById('app');
+    if(a)a.style.visibility='visible';
+    hideLobby();
+  }catch(e){}
+  const g=window.game;
+  if(!g)return;
+  if(inv.k==='h')pendingGuest={loc:inv.loc,tok:inv.tok,ts:Date.now()};
+  else if(curLoc===inv.loc)return;
+  g.setLocation(inv.loc);
+  g.focus(null);
+}
+
+function showInvite(inv){
+  closeInv();
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 70px);z-index:90;padding:14px;border-radius:18px;background:rgba(8,14,44,0.96);border:1px solid rgba(255,200,80,0.85);box-shadow:0 0 18px rgba(255,200,80,0.35);color:#fff;font-family:sans-serif;display:flex;flex-direction:column;gap:10px';
+  const tx=document.createElement('div');
+  tx.style.cssText='font:700 16px sans-serif;text-align:center;word-break:break-word';
+  tx.textContent=inv.k==='h'?T('from_h').replace('{n}',inv.n):T('from_l').replace('{n}',inv.n).replace('{l}',T(inv.loc));
+  const row=document.createElement('div');
+  row.style.cssText='display:flex;gap:8px';
+  const ok=document.createElement('button');
+  ok.textContent=T('acc');
+  ok.style.cssText='flex:1;padding:12px;border:0;border-radius:12px;background:#66b3ff;color:#0a0f1e;font:700 16px sans-serif';
+  const no=document.createElement('button');
+  no.textContent=T('dec');
+  no.style.cssText='flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.3);background:transparent;color:#fff;font:600 16px sans-serif';
+  ok.onclick=()=>{closeInv();acceptInvite(inv)};
+  no.onclick=closeInv;
+  row.appendChild(ok);
+  row.appendChild(no);
+  d.appendChild(tx);
+  d.appendChild(row);
+  document.body.appendChild(d);
+  invEl=d;
+  setTimeout(()=>{if(invEl===d)closeInv()},300000);
+}
+
+async function onInvite(d){
+  if(!d||typeof d.from!=='string'||d.from===getUid())return;
+  if(d.k==='h'){
+    if(HOUSES.indexOf(d.loc)<0||typeof d.tok!=='string'||!/^[0-9a-f]{32}$/.test(d.tok))return;
+  }else if(d.k==='l'){
+    if(PUBLIC.indexOf(d.loc)<0)return;
+  }else return;
+  const n=Date.now();
+  if(n-lastInv<2000)return;
+  lastInv=n;
+  let name='';
+  try{
+    const s=await getDoc(doc(getDb(),'friends',getUid(),'list',d.from));
+    if(!s.exists())return;
+    name=String((s.data()&&s.data().name)||'?').slice(0,24);
+  }catch(e){return}
+  showInvite({k:d.k,loc:d.loc,tok:d.tok,n:name});
+}
+
+async function startInbox(){
+  const uid=getUid();
+  if(!uid)return;
+  let c;
+  try{c=await client()}catch(e){return}
+  const channel=c.channel('inbox:'+uid,{config:{presence:{key:SID||uid},broadcast:{self:false}}});
+  channel
+    .on('broadcast',{event:'inv'},m=>{onInvite(m&&m.payload)})
+    .subscribe(s=>{
+      if(s==='SUBSCRIBED'){
+        try{
+          const r=channel.track({u:uid});
+          if(r&&r.catch)r.catch(()=>{});
+        }catch(e){}
+      }
+    });
+}
+
 export function startOnline(){
   const g=window.game;
   if(!g)return;
   const nm=document.querySelector('#hud span');
   myName=String((nm&&nm.textContent)||'?').slice(0,24);
+  const me=getUid();
+  if(me&&!SID)SID=me+'_'+Math.random().toString(36).slice(2,6);
   g.onLocation=id=>{join(id)};
   g.onMove=pts=>{
     if(!ch||!curLoc)return;
@@ -374,6 +615,7 @@ export function startOnline(){
     ui.wrap.style.display=show?'flex':'none';
   },400);
   window.addEventListener('pagehide',()=>{leave()});
+  startInbox();
   const loc=g.getLocation&&g.getLocation();
   if(loc)join(loc);
 }

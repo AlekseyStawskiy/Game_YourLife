@@ -156,6 +156,7 @@ export async function boot(scene){
     onWork:()=>openJobs(j=>goTo(j.loc)),
     onFun:()=>openFun(f=>goTo(f.loc))
   });
+  window.__lobby=openLobby;
   const onLook=l=>{
     if(!l||!l.cut)return;
     H=l;
