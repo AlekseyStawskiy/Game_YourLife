@@ -15,11 +15,12 @@ const SB_KEY='sb_publishable_'+'BPGk7qmourugUzWD8LL7oQ_P7CraCbV';
 const PUBLIC=['restaurant','garden','casino'];
 const HOUSES=['home','neon_loft','crimson_den'];
 const CHAT_TOP='calc(env(safe-area-inset-top,0px) + 14px)';
+const LIMIT=60;
 const PH={ru:'Сообщение в чат',uk:'Повідомлення в чат',en:'Chat message',de:'Chat-Nachricht',es:'Mensaje al chat'};
 const TX={
-  ru:{inv_btn:'Пригласить',inv_title:'Пригласить друга',inv_none:'Друзей пока нет',inv_go:'Позвать',inv_sent:'Приглашение отправлено ✓',inv_off:'Друг не в игре',inv_err:'Не удалось отправить',inv_noloc:'Сначала зайдите в локацию или дом',inv_guest:'В дом приглашает только хозяин',from_h:'{n} приглашает вас в свой дом',from_l:'{n} зовёт вас: {l}',acc:'Принять',dec:'Отклонить',host_left:'Хозяин вышел из дома',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
-  uk:{inv_btn:'Запросити',inv_title:'Запросити друга',inv_none:'Друзів поки немає',inv_go:'Покликати',inv_sent:'Запрошення надіслано ✓',inv_off:'Друг не в грі',inv_err:'Не вдалося надіслати',inv_noloc:'Спочатку зайдіть у локацію або дім',inv_guest:'У дім запрошує лише господар',from_h:'{n} запрошує вас у свій дім',from_l:'{n} кличе вас: {l}',acc:'Прийняти',dec:'Відхилити',host_left:'Господар вийшов з дому',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
-  en:{inv_btn:'Invite',inv_title:'Invite a friend',inv_none:'No friends yet',inv_go:'Invite',inv_sent:'Invitation sent ✓',inv_off:'Friend is not in the game',inv_err:'Could not send',inv_noloc:'Enter a location or home first',inv_guest:'Only the host can invite to a home',from_h:'{n} invites you to their home',from_l:'{n} invites you: {l}',acc:'Accept',dec:'Decline',host_left:'The host left the home',restaurant:'Restaurant',garden:'Garden',casino:'Casino'}
+  ru:{inv_btn:'Пригласить',inv_title:'Пригласить друга',inv_none:'Друзей пока нет',inv_go:'Позвать',inv_sent:'Приглашение отправлено ✓',inv_off:'Друг не в игре',inv_err:'Не удалось отправить',inv_noloc:'Сначала зайдите в локацию или дом',inv_guest:'В дом приглашает только хозяин',from_h:'{n} приглашает вас в свой дом',from_l:'{n} зовёт вас: {l}',acc:'Принять',dec:'Отклонить',host_left:'Хозяин вышел из дома',full:'Комната заполнена (60/60)',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
+  uk:{inv_btn:'Запросити',inv_title:'Запросити друга',inv_none:'Друзів поки немає',inv_go:'Покликати',inv_sent:'Запрошення надіслано ✓',inv_off:'Друг не в грі',inv_err:'Не вдалося надіслати',inv_noloc:'Спочатку зайдіть у локацію або дім',inv_guest:'У дім запрошує лише господар',from_h:'{n} запрошує вас у свій дім',from_l:'{n} кличе вас: {l}',acc:'Прийняти',dec:'Відхилити',host_left:'Господар вийшов з дому',full:'Кімната заповнена (60/60)',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
+  en:{inv_btn:'Invite',inv_title:'Invite a friend',inv_none:'No friends yet',inv_go:'Invite',inv_sent:'Invitation sent ✓',inv_off:'Friend is not in the game',inv_err:'Could not send',inv_noloc:'Enter a location or home first',inv_guest:'Only the host can invite to a home',from_h:'{n} invites you to their home',from_l:'{n} invites you: {l}',acc:'Accept',dec:'Decline',host_left:'The host left the home',full:'Room is full (60/60)',restaurant:'Restaurant',garden:'Garden',casino:'Casino'}
 };
 const T=k=>{
   const d=TX[getUI()]||TX.en;
@@ -288,12 +289,12 @@ async function leave(){
   }
 }
 
-function kick(){
+function kick(key){
   if(kicking)return;
   kicking=true;
   leave().then(()=>{
     kicking=false;
-    toast(T('host_left'));
+    toast(T(key||'host_left'));
     if(window.__lobby)window.__lobby();
   });
 }
@@ -321,6 +322,24 @@ function sync(channel){
     else if(hostSeen){
       kick();
       return;
+    }
+  }
+  if(!kicking&&PUBLIC.indexOf(curLoc)>=0){
+    const best=new Map();
+    Object.keys(st).forEach(k=>{
+      const m=(st[k]&&st[k][0])||{};
+      const u=k.split('_')[0];
+      const tt=Number(m.t)||0;
+      if(!best.has(u)||tt<best.get(u))best.set(u,tt);
+    });
+    const mine=getUid();
+    if(mine&&best.has(mine)){
+      const arr=Array.from(best.entries()).sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1));
+      const rank=arr.findIndex(e=>e[0]===mine);
+      if(rank>=LIMIT){
+        kick('full');
+        return;
+      }
     }
   }
   if(!g||!g.remoteSet)return;
@@ -373,13 +392,14 @@ async function join(id){
   if(t!==tok)return;
   curLoc=id;
   chatUI();
+  const joinT=Date.now();
   const name=house?'house:'+roomKey:'loc:'+id;
   const channel=c.channel(name,{config:{presence:{key:SID},broadcast:{self:false}}});
   const track=()=>{
     const p=(g.getPos&&g.getPos())||[0,0];
     const lk=myLook()||{};
     try{
-      const r=channel.track({name:myName,x:Number(p[0].toFixed(2)),z:Number(p[1].toFixed(2)),g:lk.g||'',f:lk.f||'',r:role});
+      const r=channel.track({name:myName,x:Number(p[0].toFixed(2)),z:Number(p[1].toFixed(2)),g:lk.g||'',f:lk.f||'',r:role,t:joinT});
       if(r&&r.catch)r.catch(()=>{});
     }catch(e){}
   };

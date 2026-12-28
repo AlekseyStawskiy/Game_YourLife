@@ -46,6 +46,7 @@ function watch(locs,cb){
 
 export function liveCounts(card,items){
   const badges={};
+  const full={};
   items.forEach(it=>{
     const b=document.createElement('span');
     b.textContent='\uD83D\uDC65 \u2026/'+LIMIT;
@@ -54,9 +55,23 @@ export function liveCounts(card,items){
     it.el.style.paddingBottom='32px';
     it.el.appendChild(b);
     badges[it.loc]=b;
+    it.el.addEventListener('click',e=>{
+      if(full[it.loc]){
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    },true);
   });
   const stop=watch(items.map(i=>i.loc),(id,n)=>{
-    if(badges[id])badges[id].textContent='\uD83D\uDC65 '+n+'/'+LIMIT;
+    const b=badges[id];
+    if(!b)return;
+    const f=n>=LIMIT;
+    full[id]=f;
+    b.textContent='\uD83D\uDC65 '+n+'/'+LIMIT+(f?' \uD83D\uDD12':'');
+    b.style.color=f?'#ff8a8a':'#7fd39a';
+    b.style.borderColor=f?'rgba(255,120,120,0.8)':'rgba(127,211,154,0.7)';
+    const el=items.find(i=>i.loc===id);
+    if(el)el.el.style.opacity=f?'0.6':'1';
   });
   const iv=setInterval(()=>{
     if(!card.isConnected){
