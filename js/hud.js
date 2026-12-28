@@ -2,12 +2,18 @@ const V=window.__v||'0';
 const {t,getUI}=await import('./i18n.js?v='+V);
 const {$}=await import('./util.js?v='+V);
 
-const CAP='font-size:12px;font-weight:700;letter-spacing:.3px;color:#fff;text-shadow:0 1px 4px #000,0 0 8px rgba(110,185,255,.85)';
+const CAP='font-size:11px;font-weight:700;letter-spacing:.2px;color:#fff;text-shadow:0 1px 4px #000,0 0 8px rgba(110,185,255,.85)';
+const CAPG='font-size:10px;font-weight:700;letter-spacing:.1px;color:#fff;text-shadow:0 1px 3px #000,0 0 6px rgba(110,185,255,.7);text-align:center;line-height:1.1';
 const GRP='display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer';
+const GI='display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-width:56px';
 const INV={ru:'Инвентарь',en:'Inventory',uk:'Інвентар',de:'Inventar',es:'Inventario'};
 const FRN={ru:'Друзья',en:'Friends',uk:'Друзі',de:'Freunde',es:'Amigos'};
 const MSN={ru:'Сообщения',en:'Messages',uk:'Повідомлення',de:'Nachrichten',es:'Mensajes'};
 const HK='yl_hud_hidden';
+
+const st=document.createElement('style');
+st.textContent='#hud{left:8px!important;gap:8px!important}#hud #hudav{width:48px!important;height:48px!important}#hud #hudgrp .hb{width:38px!important;height:38px!important;font-size:20px!important;box-shadow:0 0 10px rgba(110,185,255,.55),0 2px 6px rgba(0,0,0,.5)!important}';
+document.head.appendChild(st);
 
 let W={usd:0};
 const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
@@ -36,9 +42,10 @@ function renderStats(){
   s.innerHTML='';
   const a=pill();
   if(inHud){
-    a.style.padding='4px 9px';
-    a.style.gap='5px';
-    a.style.font='700 13px sans-serif';
+    a.style.padding='3px 8px';
+    a.style.gap='4px';
+    a.style.font='700 11px sans-serif';
+    a.style.borderRadius='12px';
   }
   a.textContent='💵 '+fmt(W.usd);
   s.appendChild(a);
@@ -57,7 +64,7 @@ export function setAvatar(url){
 export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
   const hud=$('hud');
   hud.innerHTML='';
-  hud.style.gap='14px';
+  hud.style.gap='8px';
 
   const prof=document.createElement('div');
   prof.style.cssText=GRP;
@@ -83,18 +90,17 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
 
   const grp=document.createElement('div');
   grp.id='hudgrp';
-  grp.style.cssText='display:flex;flex-direction:column;gap:14px;align-items:center';
+  grp.style.cssText='display:flex;flex-direction:column;gap:10px;align-items:center;padding:8px 6px;border-radius:20px;box-sizing:border-box;background:rgba(10,16,48,0.38);border:1px solid rgba(110,185,255,0.5);box-shadow:inset 0 0 14px rgba(110,185,255,0.1),0 0 12px rgba(110,185,255,0.18);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)';
   hud.appendChild(grp);
 
   const mp=document.createElement('div');
-  mp.style.cssText=GRP;
+  mp.style.cssText=GI;
   const mb=document.createElement('div');
   mb.className='hb';
-  mb.style.fontSize='28px';
   mb.textContent='🌍';
   const mcap=document.createElement('div');
   mcap.id='hmapcap';
-  mcap.style.cssText=CAP;
+  mcap.style.cssText=CAPG;
   mcap.textContent=t('map');
   mp.appendChild(mb);
   mp.appendChild(mcap);
@@ -103,13 +109,12 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
 
   if(onInv){
     const iv=document.createElement('div');
-    iv.style.cssText=GRP;
+    iv.style.cssText=GI;
     const ib=document.createElement('div');
     ib.className='hb';
-    ib.style.fontSize='28px';
     ib.textContent='🎒';
     const icap=document.createElement('div');
-    icap.style.cssText=CAP;
+    icap.style.cssText=CAPG;
     icap.textContent=INV[getUI()]||INV.en;
     iv.appendChild(ib);
     iv.appendChild(icap);
@@ -119,13 +124,12 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
 
   if(onFriends){
     const fr=document.createElement('div');
-    fr.style.cssText=GRP;
+    fr.style.cssText=GI;
     const fb=document.createElement('div');
     fb.className='hb';
-    fb.style.fontSize='28px';
     fb.textContent='👥';
     const fcap=document.createElement('div');
-    fcap.style.cssText=CAP;
+    fcap.style.cssText=CAPG;
     fcap.textContent=FRN[getUI()]||FRN.en;
     fr.appendChild(fb);
     fr.appendChild(fcap);
@@ -136,13 +140,12 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
   if(onMessages){
     const ms=document.createElement('div');
     ms.id='hudmsg';
-    ms.style.cssText=GRP+';position:relative';
+    ms.style.cssText=GI+';position:relative';
     const mgb=document.createElement('div');
     mgb.className='hb';
-    mgb.style.fontSize='28px';
     mgb.textContent='💬';
     const mgc=document.createElement('div');
-    mgc.style.cssText=CAP;
+    mgc.style.cssText=CAPG;
     mgc.textContent=MSN[getUI()]||MSN.en;
     ms.appendChild(mgb);
     ms.appendChild(mgc);
@@ -152,7 +155,7 @@ export function buildHud({p,avatar,onProfile,onMap,onInv,onFriends,onMessages}){
 
   const tog=document.createElement('div');
   tog.id='hudtog';
-  tog.style.cssText='position:relative;flex:none;align-self:center;width:34px;height:34px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(110,185,255,0.75);background:rgba(21,27,58,0.9);color:#fff;font:800 20px/30px sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.5);user-select:none';
+  tog.style.cssText='position:relative;flex:none;align-self:center;width:32px;height:32px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(110,185,255,0.75);background:rgba(21,27,58,0.9);color:#fff;font:800 19px/28px sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.5);user-select:none';
   const tb=document.createElement('div');
   tb.style.cssText='position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#ff3b4a;color:#fff;font:800 11px/18px sans-serif;text-align:center;pointer-events:none;display:none';
   const ar=document.createElement('div');
