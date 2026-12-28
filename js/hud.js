@@ -20,14 +20,26 @@ function pill(){
 
 function renderStats(){
   let s=$('stats');
+  const hud=$('hud'),grp=$('hudgrp');
   if(!s){
     s=document.createElement('div');
     s.id='stats';
+  }
+  const inHud=!!(hud&&grp&&grp.parentNode===hud);
+  if(inHud){
+    s.style.cssText='align-self:center;display:flex;pointer-events:none;font-family:sans-serif';
+    if(s.parentNode!==hud||s.nextSibling!==grp)hud.insertBefore(s,grp);
+  }else{
     s.style.cssText='position:fixed;left:88px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:20;display:flex;flex-direction:column;gap:6px;pointer-events:none;font-family:sans-serif';
-    document.body.appendChild(s);
+    if(s.parentNode!==document.body)document.body.appendChild(s);
   }
   s.innerHTML='';
   const a=pill();
+  if(inHud){
+    a.style.padding='4px 9px';
+    a.style.gap='5px';
+    a.style.font='700 13px sans-serif';
+  }
   a.textContent='💵 '+fmt(W.usd);
   s.appendChild(a);
 }

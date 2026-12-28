@@ -14,6 +14,7 @@ const SB_URL='https://hjxmgesnhnrtzxhxyshe.supabase.co';
 const SB_KEY='sb_publishable_'+'BPGk7qmourugUzWD8LL7oQ_P7CraCbV';
 const PUBLIC=['restaurant','garden','casino'];
 const HOUSES=['home','neon_loft','crimson_den'];
+const CHAT_TOP='calc(env(safe-area-inset-top,0px) + 14px)';
 const PH={ru:'Сообщение в чат',uk:'Повідомлення в чат',en:'Chat message',de:'Chat-Nachricht',es:'Mensaje al chat'};
 const TX={
   ru:{inv_btn:'Пригласить',inv_title:'Пригласить друга',inv_none:'Друзей пока нет',inv_go:'Позвать',inv_sent:'Приглашение отправлено ✓',inv_off:'Друг не в игре',inv_err:'Не удалось отправить',inv_noloc:'Сначала зайдите в локацию или дом',inv_guest:'В дом приглашает только хозяин',from_h:'{n} приглашает вас в свой дом',from_l:'{n} зовёт вас: {l}',acc:'Принять',dec:'Отклонить',host_left:'Хозяин вышел из дома',restaurant:'Ресторан',garden:'Сад',casino:'Казино'},
@@ -139,7 +140,7 @@ function setShiftMode(on){
   }else{
     w.left='92px';
     w.right='10px';
-    w.top='calc(env(safe-area-inset-top,0px) + 62px)';
+    w.top=CHAT_TOP;
     w.zIndex='19';
     ui.list.style.maxHeight='';
     setCol(ui.prev,true);
@@ -152,7 +153,7 @@ function chatUI(){
   st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}#yl-chatlist.col{max-height:none!important;overflow:hidden!important}#yl-chatlist.col>div:not(:last-child){display:none!important}';
   document.head.appendChild(st);
   const wrap=document.createElement('div');
-  wrap.style.cssText='position:fixed;left:92px;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:19;display:none;flex-direction:column;gap:6px;font-family:sans-serif;pointer-events:none;box-sizing:border-box;border-radius:20px';
+  wrap.style.cssText='position:fixed;left:92px;right:10px;top:'+CHAT_TOP+';z-index:19;display:none;flex-direction:column;gap:6px;font-family:sans-serif;pointer-events:none;box-sizing:border-box;border-radius:20px';
   ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click','keydown','keyup','keypress'].forEach(ev=>{
     wrap.addEventListener(ev,e=>e.stopPropagation());
   });
