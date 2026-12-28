@@ -37,6 +37,7 @@ const PPL='\uD83D\uDC65 ';
 let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,SID='';
 let pendingGuest=null,isGuest=false,hostSeen=false,hostTok='',kicking=false,lastInv=0,invEl=null,trackNow=null;
 let parked=false,synced=false,accts=new Map();
+const pendLeft=new Map();
 const known=new Set();
 const looks=new Map();
 const okPt=p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[0])<30&&Math.abs(p[1])<30;
@@ -317,6 +318,8 @@ async function leave(){
   if(g&&g.remoteClear)g.remoteClear();
   known.clear();
   looks.clear();
+  pendLeft.forEach(t=>clearTimeout(t));
+  pendLeft.clear();
   if(ui){
     ui.list.innerHTML='';
     ui.cnt.textContent=PPL+'\u2026';
@@ -394,10 +397,21 @@ function sync(channel){
   setCount(cur.size);
   if(synced){
     cur.forEach((nm,u)=>{
-      if(!accts.has(u)&&u!==me)addSys(T('sys_join').replace('{n}',nm));
+      if(accts.has(u)||u===me)return;
+      if(pendLeft.has(u)){
+        clearTimeout(pendLeft.get(u));
+        pendLeft.delete(u);
+      }else{
+        addSys(T('sys_join').replace('{n}',nm));
+      }
     });
     accts.forEach((nm,u)=>{
-      if(!cur.has(u)&&u!==me)addSys(T('sys_left').replace('{n}',nm));
+      if(cur.has(u)||u===me||pendLeft.has(u))return;
+      const tm=setTimeout(()=>{
+        pendLeft.delete(u);
+        if(!accts.has(u))addSys(T('sys_left').replace('{n}',nm));
+      },4000);
+      pendLeft.set(u,tm);
     });
   }
   synced=true;
@@ -452,6 +466,7 @@ async function join(id){
   curLoc=id;
   chatUI();
   const joinT=Date.now();
+  let said=false;
   const name=house?'house:'+roomKey:'loc:'+id;
   const channel=c.channel(name,{config:{presence:{key:SID},broadcast:{self:false}}});
   const track=()=>{
@@ -485,8 +500,11 @@ async function join(id){
     .subscribe(s=>{
       if(s==='SUBSCRIBED'&&t===tok){
         lastLook=lookKey();
-        track();
-        addSys(T('sys_join').replace('{n}',myName));
+        if(!parked)track();
+        if(!said){
+          said=true;
+          addSys(T('sys_join').replace('{n}',myName));
+        }
         if(isGuest){
           setTimeout(()=>{
             if(isGuest&&ch===channel&&!hostSeen)kick();
