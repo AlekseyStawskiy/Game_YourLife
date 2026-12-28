@@ -11,6 +11,11 @@ const PUBLIC=['restaurant','garden','casino'];
 const HOUSES=['home','neon_loft','crimson_den'];
 const PH={ru:'Сообщение в чат',uk:'Повідомлення в чат',en:'Chat message',de:'Chat-Nachricht',es:'Mensaje al chat'};
 
+const BUBBLE='<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H10l-4.5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>';
+const SVG_A='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">';
+const ICON_OPEN=SVG_A+BUBBLE+'<circle cx="8" cy="10.5" r="1.1" fill="#fff"/><circle cx="12" cy="10.5" r="1.1" fill="#fff"/><circle cx="16" cy="10.5" r="1.1" fill="#fff"/></svg>';
+const ICON_CLOSE=SVG_A+BUBBLE+'<path d="M9.3 7.8l5.4 5.4M14.7 7.8l-5.4 5.4"/></svg>';
+
 let sb=null,ch=null,hb=0,tok=0,curLoc=null,lastSend=0,lastChat=0,myName='',lastLook='',ui=null,vis=0,SID='';
 const known=new Set();
 const looks=new Map();
@@ -59,9 +64,25 @@ function setCol(v,nosave){
   ui.list.classList.toggle('col',ui.col);
   ui.inp.style.display=ui.col?'none':'';
   ui.btn.style.display=ui.col?'none':'';
-  ui.tg.textContent=ui.col?'+':'\u2212';
+  ui.tg.innerHTML=ui.col?ICON_OPEN:ICON_CLOSE;
   ui.row.style.justifyContent=ui.col?'flex-end':'flex-start';
-  if(!ui.col)ui.list.scrollTop=ui.list.scrollHeight;
+  const w=ui.wrap.style;
+  if(ui.col){
+    w.background='transparent';
+    w.border='1px solid transparent';
+    w.boxShadow='none';
+    w.backdropFilter='none';
+    w.webkitBackdropFilter='none';
+    w.padding='0';
+  }else{
+    w.background='rgba(10,16,48,0.28)';
+    w.border='1px solid rgba(110,185,255,0.55)';
+    w.boxShadow='inset 0 0 18px rgba(110,185,255,0.12),0 0 14px rgba(110,185,255,0.18)';
+    w.backdropFilter='blur(3px)';
+    w.webkitBackdropFilter='blur(3px)';
+    w.padding='8px';
+    ui.list.scrollTop=ui.list.scrollHeight;
+  }
 }
 
 function shiftOn(){
@@ -102,23 +123,27 @@ function chatUI(){
   st.textContent='#yl-chatlist::-webkit-scrollbar{width:6px}#yl-chatlist::-webkit-scrollbar-thumb{background:rgba(110,185,255,0.7);border-radius:3px}#yl-chatlist::-webkit-scrollbar-track{background:rgba(8,14,44,0.4);border-radius:3px}#yl-chatlist.col{max-height:none!important;overflow:hidden!important}#yl-chatlist.col>div:not(:last-child){display:none!important}';
   document.head.appendChild(st);
   const wrap=document.createElement('div');
-  wrap.style.cssText='position:fixed;left:92px;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:19;display:none;flex-direction:column;gap:6px;font-family:sans-serif;pointer-events:none';
+  wrap.style.cssText='position:fixed;left:92px;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:19;display:none;flex-direction:column;gap:6px;font-family:sans-serif;pointer-events:none;box-sizing:border-box;border-radius:20px';
+  ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click','keydown','keyup','keypress'].forEach(ev=>{
+    wrap.addEventListener(ev,e=>e.stopPropagation());
+  });
   const list=document.createElement('div');
   list.id='yl-chatlist';
   list.style.cssText='display:flex;flex-direction:column;gap:4px;align-items:flex-start;max-height:230px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding-right:4px;pointer-events:auto';
   const row=document.createElement('div');
-  row.style.cssText='display:flex;gap:6px;pointer-events:auto';
+  row.style.cssText='display:flex;gap:6px;pointer-events:auto;align-items:center';
   const inp=document.createElement('input');
   inp.type='text';
   inp.maxLength=120;
   inp.autocomplete='off';
+  inp.enterKeyHint='send';
   inp.placeholder=PH[getUI()]||PH.en;
   inp.style.cssText='flex:1;min-width:0;padding:8px 12px;border-radius:14px;border:1px solid rgba(110,185,255,0.6);background:rgba(10,16,48,0.8);color:#fff;font:500 15px sans-serif';
   const btn=document.createElement('button');
   btn.textContent='\u2192';
-  btn.style.cssText='width:42px;border-radius:14px;border:0;background:#66b3ff;color:#0a0f1e;font:800 20px sans-serif;padding:0';
+  btn.style.cssText='width:42px;height:42px;border-radius:14px;border:0;background:#66b3ff;color:#0a0f1e;font:800 20px sans-serif;padding:0;flex:none';
   const tg=document.createElement('button');
-  tg.style.cssText='width:42px;flex:none;border-radius:14px;border:1px solid rgba(110,185,255,0.6);background:rgba(10,16,48,0.8);color:#fff;font:800 22px sans-serif;padding:0';
+  tg.style.cssText='width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(110,185,255,0.7);background:rgba(10,16,48,0.82);padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(110,185,255,0.3)';
   row.appendChild(inp);
   row.appendChild(btn);
   row.appendChild(tg);
@@ -344,7 +369,8 @@ export function startOnline(){
     if(!ui)return;
     const sh=shiftOn();
     setShiftMode(sh);
-    const show=!!curLoc&&(sh||!document.getElementById('lobby-hint'));
+    const typing=document.activeElement===ui.inp;
+    const show=typing||(!!curLoc&&(sh||!document.getElementById('lobby-hint')));
     ui.wrap.style.display=show?'flex':'none';
   },400);
   window.addEventListener('pagehide',()=>{leave()});
