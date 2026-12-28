@@ -42,10 +42,10 @@ function renderStats(){
   s.innerHTML='';
   const a=pill();
   if(inHud){
-    a.style.padding='3px 8px';
-    a.style.gap='4px';
-    a.style.font='700 11px sans-serif';
-    a.style.borderRadius='12px';
+    a.style.padding='3px 6px';
+    a.style.gap='3px';
+    a.style.font='700 10px sans-serif';
+    a.style.borderRadius='11px';
   }
   a.textContent='💵 '+fmt(W.usd);
   s.appendChild(a);
