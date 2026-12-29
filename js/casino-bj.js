@@ -304,27 +304,27 @@ export function makeBlackjack(c,H){
 
   const outcome=r=>{
     const net=Math.max(0,(Number(r.pay)||0)-(Number(r.bet)||0));
-    const wtxt=tr('win')+': $'+fmt(net);
+    const wl=tr('win')+': $'+fmt(net);
     if(r.outcome==='bj'){
       out.style.color='#7dff8a';
-      out.textContent=tr('bj')+' · '+wtxt;
+      out.textContent=tr('bj')+' · '+wl;
       snd.blackjack();
       snd.say(SP.bj,SP.code);
     }else if(r.outcome==='win'){
       out.style.color='#7dff8a';
-      out.textContent=wtxt;
+      out.textContent=wl;
       snd.win(net>=r.bet*3?2:1);
     }else if(r.outcome==='push'){
       out.style.color='#ffd24a';
-      out.textContent=tr('push')+' · '+wtxt;
+      out.textContent=tr('push')+' · '+wl;
       snd.push();
     }else if(r.outcome==='bust'){
       out.style.color='#ff9a9a';
-      out.textContent=tr('bust')+' · '+wtxt;
+      out.textContent=tr('bust')+' · '+wl;
       snd.lose();
     }else{
       out.style.color='#ff9a9a';
-      out.textContent=wtxt;
+      out.textContent=wl;
       snd.lose();
     }
   };
