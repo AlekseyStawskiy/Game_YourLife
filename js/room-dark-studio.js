@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const V=window.__v||'0';
 const {mat,em,bx,cyl,canvasTex}=await import('./blocks.js?v='+V);
 
-const H=4.4,LH=1.2,DH=3.5;
+const H=4.4,LH=1.2,DH=3.5,S=1.3;
 
 function floorTex(){
   return canvasTex(256,256,(g)=>{
@@ -34,7 +34,10 @@ function tileTex(){
 }
 
 export function buildDarkStudio(){
+  const top=new THREE.Group();
   const root=new THREE.Group();
+  root.scale.set(S,S,S);
+  top.add(root);
   const gB=new THREE.Group(),gL=new THREE.Group(),gR=new THREE.Group(),gF=new THREE.Group();
   root.add(gB);
   root.add(gL);
@@ -117,9 +120,10 @@ export function buildDarkStudio(){
   bx(root,10.6,0.3,9.3,mat(0x8a6a58,{map:floorTex()}),0,-0.15,0,false);
 
   wall({ax:'x',f:-4.5,a0:-5.3,a1:5.3,t:0.3,m:wallN,low:gB,up:gB});
-  const opWinW={c:-1.3,w:3.2,y0:1.5,y1:3.7},opDoorW={c:2.9,w:1.5,y0:0,y1:DH};
-  wall({ax:'z',f:-5.15,a0:-4.65,a1:4.65,t:0.3,m:wallW,low:gL,up:gL,ops:[opWinW,opDoorW]});
-  wall({ax:'z',f:5.15,a0:-4.65,a1:4.65,t:0.3,m:wallW,low:root,up:gR});
+  const opWinW={c:-1.3,w:3.2,y0:1.5,y1:3.7};
+  wall({ax:'z',f:-5.15,a0:-4.65,a1:4.65,t:0.3,m:wallW,low:gL,up:gL,ops:[opWinW]});
+  const opEntry={c:0.55,w:1.5,y0:0,y1:DH};
+  wall({ax:'z',f:5.15,a0:-4.65,a1:4.65,t:0.3,m:wallW,low:root,up:gR,ops:[opEntry]});
   wall({ax:'x',f:4.5,a0:-5.3,a1:5.3,t:0.3,m:wallN,low:root,up:gF});
   const opBath={c:2.3,w:1.5,y0:0,y1:DH},opCloset={c:4.0,w:1.5,y0:0,y1:DH};
   wall({ax:'z',f:1.0,a0:-4.35,a1:-0.2,t:0.16,m:wallP,low:root,up:gR});
@@ -139,9 +143,9 @@ export function buildDarkStudio(){
   bx(gL,0.2,1.0,2.4,white,-4.88,0.85,-1.3,false);
   for(let i=0;i<12;i++)bx(gL,0.05,0.9,0.05,cream,-4.76,0.85,-2.4+i*0.2,false);
 
-  frame('z',-5.15,0.3,opDoorW,gL,black);
-  leaf(gL,-5.05,2.15,1.45,3.4,1.1,false,woodD);
-  bx(root,1.3,0.03,1.0,mat(0x2a2a2e),-4.2,0.02,2.9,false);
+  frame('z',5.15,0.3,opEntry,gR,black);
+  leaf(gR,5.05,-0.2,1.45,3.4,-1.1,false,woodD);
+  bx(root,1.3,0.03,1.4,mat(0x2a2a2e),4.2,0.02,0.55,false);
 
   frame('x',-0.2,0.16,opBath,root,black);
   leaf(gF,1.55,-0.2,1.45,3.4,1.2,true,woodD);
@@ -231,10 +235,8 @@ export function buildDarkStudio(){
   cyl(root,0.18,0.12,0.4,mat(0xb8a080),4.5,3.5,3.05,10);
   bx(root,0.6,0.5,0.7,mat(0x3a4a5a),4.5,1.78,3.95,false);
 
-  bx(root,0.04,3.2,0.04,metal,4.0,2.0,0.5,false);
-  bx(root,1.7,0.06,0.06,metal,4.0,3.2,0.5,false);
-  [3.5,3.8,4.1,4.4].forEach((x,i)=>bx(root,0.12,1.5,0.5,mat(i%2?0x3a3b40:0x6a5a48),x,2.4,0.5,false));
-  bx(root,1.6,0.06,0.6,woodL,4.0,0.4,0.5,false);
+  bx(root,0.5,0.9,0.5,woodD,3.5,0.45,-0.0,false);
+  cyl(root,0.1,0.15,0.25,em(0xffd9a0,1.0),3.5,1.05,0.0,12);
 
   bx(root,3.95,0.04,4.1,mat(0x50525a,{map:tileTex()}),3.0,0.02,-2.28,false);
   bx(gB,3.95,3.9,0.06,tileWall,3.0,2.0,-4.31,false);
@@ -269,7 +271,7 @@ export function buildDarkStudio(){
   const sc=sun.shadow.camera;
   sc.left=-11;sc.right=11;sc.top=11;sc.bottom=-11;
   root.add(sun);
-  const pl=(c,i,d,x,y,z)=>{const l=new THREE.PointLight(c,i,d);l.position.set(x,y,z);root.add(l)};
+  const pl=(c,i,d,x,y,z)=>{const l=new THREE.PointLight(c,i,d*S);l.position.set(x,y,z);root.add(l)};
   pl(0xffb060,9,7,-1.6,3.2,-3.0);
   pl(0xffc080,8,8,-1.0,3.0,2.0);
   pl(0xffd0a0,7,5,3.0,3.0,-2.3);
@@ -287,7 +289,7 @@ export function buildDarkStudio(){
     gF.visible=camRef.position.z<0;
   };
 
-  const obst=[
+  const obst0=[
     [-5,5,-6,-4.35],
     [-5,5,4.35,6],
     [-4.7,-2.0,0.95,4.15],
@@ -307,5 +309,6 @@ export function buildDarkStudio(){
     [4.75,5,1.22,1.38],
     [3.9,5,2.65,4.35]
   ];
-  return {id:'dark_studio',root,gB,gL,obst,spawn:[0.0,0.1],half:5,zoom:0.8,zmin:0.5,tick};
+  const obst=obst0.map(o=>[o[0]*S,o[1]*S,o[2]*S,o[3]*S]);
+  return {id:'dark_studio',root:top,gB,gL,obst,spawn:[3.0*S,1.9*S],half:6.5,zoom:0.62,zmin:0.4,tick};
 }

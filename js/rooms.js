@@ -35,6 +35,6 @@ function home(){
 
 const neon=()=>withCp(buildNeonLoft(),{x:-1.2,z:-1.5});
 const crimson=()=>withCp(buildCrimsonDen(),{x:0.2,z:-2.2});
-const studio=()=>withCp(buildDarkStudio(),{x:-0.1,z:-0.3});
+const studio=()=>withCp(buildDarkStudio(),{x:-0.13,z:-0.39});
 
 export const buildAll=()=>[home(),neon(),crimson(),studio(),buildRestaurant(),buildGarden(),buildCasino()];
