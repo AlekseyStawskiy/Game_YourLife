@@ -253,7 +253,7 @@ export function showLobby(p,cb){
   window.addEventListener('resize',resize);
   resize();
 
-  let dragging=false,lx=0,ly=0,sx=0,sy=0,st=0,moved=false,uy=0,up=0,vy=0,sw=1,lt=0;
+  let dragging=false,lx=0,ly=0,sx=0,sy=0,st=0,moved=false,uy=0,up=0,vy=0,vp=0,sw=1;
   const wp=new THREE.Vector3(),nv=new THREE.Vector3(),cv=new THREE.Vector3();
   const tap=(cx,cy)=>{
     const r=el.getBoundingClientRect();
@@ -272,15 +272,18 @@ export function showLobby(p,cb){
     else if(best.pl.id==='fun'&&cb.onFun)setTimeout(()=>cb.onFun(),400);
   };
   el.addEventListener('pointerdown',e=>{
-    dragging=true;lx=sx=e.clientX;ly=sy=e.clientY;st=performance.now();moved=false;vy=0;
+    dragging=true;lx=sx=e.clientX;ly=sy=e.clientY;st=performance.now();moved=false;vy=0;vp=0;
     el.setPointerCapture(e.pointerId);
   });
   el.addEventListener('pointermove',e=>{
     if(!dragging)return;
-    const dx=(e.clientX-lx)*0.008;
+    const flip=Math.cos(0.55+up)<0?-1:1;
+    const dx=(e.clientX-lx)*0.008*flip;
+    const dy=(e.clientY-ly)*0.006;
     uy+=dx;
     vy=dx;
-    up=clamp(up+(e.clientY-ly)*0.005,-1.2,1.2);
+    up+=dy;
+    vp=dy;
     lx=e.clientX;ly=e.clientY;
     if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)moved=true;
   });
@@ -298,8 +301,11 @@ export function showLobby(p,cb){
     if(dragging||moved)sw*=0.9;
     if(!dragging){
       uy+=vy;
+      up+=vp;
       vy*=0.95;
+      vp*=0.95;
       if(Math.abs(vy)<0.0001)vy=0;
+      if(Math.abs(vp)<0.0001)vp=0;
     }
     globe.rotation.y=base+Math.sin(tm*0.5)*0.22*sw+uy;
     tilt.rotation.x=0.55+up;
