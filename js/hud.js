@@ -13,12 +13,12 @@ const NTF={ru:'Уведомления',en:'Alerts',uk:'Сповіщення',de:
 const HK='yl_hud_hidden';
 
 const st=document.createElement('style');
-st.textContent='#hud{left:8px!important;gap:8px!important}#hud #hudav{width:48px!important;height:48px!important}#hud #hudgrp .hb{width:38px!important;height:38px!important;font-size:20px!important;box-shadow:0 0 10px rgba(110,185,255,.55),0 2px 6px rgba(0,0,0,.5)!important}@keyframes ylMoneyPop{0%{opacity:0;transform:translateY(6px) scale(0.8)}15%{opacity:1;transform:translateY(0) scale(1.1)}70%{opacity:1;transform:translateY(-6px) scale(1)}100%{opacity:0;transform:translateY(-16px) scale(1)}}';
+st.textContent='#hud{left:8px!important;gap:8px!important}#hud #hudav{width:48px!important;height:48px!important}#hud #hudgrp .hb{width:38px!important;height:38px!important;font-size:20px!important;box-shadow:0 0 10px rgba(110,185,255,.55),0 2px 6px rgba(0,0,0,.5)!important}@keyframes ylMoneyPop{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:translateY(0)}75%{opacity:1;transform:translateY(-10px)}100%{opacity:0;transform:translateY(-18px)}}';
 document.head.appendChild(st);
 
 let W={usd:0};
-let shown=0,last=null,raf=0;
-const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+let shown=null,last=null,anim=0;
+const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 
 function pill(){
   const d=document.createElement('div');
@@ -49,7 +49,8 @@ function renderStats(){
     a.style.font='700 10px sans-serif';
     a.style.borderRadius='11px';
   }
-  a.textContent='💵 '+fmt(shown);
+  const v=(shown===null)?(Number(W.usd)||0):shown;
+  a.textContent='💵 '+fmt(Math.round(v));
   s.appendChild(a);
 }
 
@@ -58,32 +59,17 @@ function popDelta(d){
   const p=s&&s.firstChild;
   if(!p||!p.getBoundingClientRect)return;
   const r=p.getBoundingClientRect();
-  const e=document.createElement('div');
-  const pos=d>0;
-  e.textContent=(pos?'+$':'−$')+fmt(Math.abs(d));
-  e.style.cssText='position:fixed;left:'+Math.round(r.left)+'px;top:'+Math.round(r.bottom+4)+'px;z-index:60;pointer-events:none;font:800 15px sans-serif;color:'+(pos?'#7dff8a':'#ff7a7a')+';text-shadow:0 1px 4px #000,0 0 8px rgba(0,0,0,0.8);animation:ylMoneyPop 1.5s ease-out forwards';
-  document.body.appendChild(e);
-  setTimeout(()=>{if(e.parentNode)e.parentNode.removeChild(e)},1600);
-}
-
-function animateTo(target){
-  cancelAnimationFrame(raf);
-  const from=shown,t0=performance.now(),dur=700;
-  const step=()=>{
-    const u=Math.min(1,(performance.now()-t0)/dur);
-    const e=1-Math.pow(1-u,3);
-    shown=from+(target-from)*e;
-    renderStats();
-    if(u<1)raf=requestAnimationFrame(step);
-    else{shown=target;renderStats()}
-  };
-  raf=requestAnimationFrame(step);
+  const n=document.createElement('div');
+  n.textContent=(d>0?'+$':'−$')+fmt(Math.abs(Math.round(d)));
+  n.style.cssText='position:fixed;left:'+Math.round(r.left)+'px;top:'+Math.round(r.bottom+4)+'px;z-index:60;pointer-events:none;font:800 16px sans-serif;color:'+(d>0?'#7dff8a':'#ff6a6a')+';text-shadow:0 1px 4px #000,0 0 8px rgba(0,0,0,.8);animation:ylMoneyPop 1.5s ease-out forwards;white-space:nowrap';
+  document.body.appendChild(n);
+  setTimeout(()=>{if(n.parentNode)n.parentNode.removeChild(n)},1600);
 }
 
 export function setWallet(w){
   W=w;
-  const target=Number(W&&W.usd)||0;
-  if(last===null){
+  const target=Number(w&&w.usd)||0;
+  if(last===null||shown===null){
     last=target;
     shown=target;
     renderStats();
@@ -96,7 +82,16 @@ export function setWallet(w){
   const d=target-last;
   last=target;
   popDelta(d);
-  animateTo(target);
+  cancelAnimationFrame(anim);
+  const from=shown,t0=performance.now(),dur=700;
+  const step=()=>{
+    const u=Math.min(1,(performance.now()-t0)/dur);
+    const e=1-Math.pow(1-u,3);
+    shown=u>=1?target:from+(target-from)*e;
+    renderStats();
+    if(u<1)anim=requestAnimationFrame(step);
+  };
+  step();
 }
 
 export function setAvatar(url){
