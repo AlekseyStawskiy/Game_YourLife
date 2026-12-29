@@ -48,10 +48,13 @@ function showErr(out,r){
   out.style.color='#ff9a9a';
   out.textContent=errTxt(r);
 }
+function showWin(out,w,pre){
+  const v=Math.max(0,Math.trunc(Number(w)||0));
+  out.style.color=v>0?'#7dff8a':'#ff9a9a';
+  out.textContent=(pre?pre+' · ':'')+tr('win')+': $'+fmt(v);
+}
 function showRes(out,pay,b){
-  if(pay>b){out.style.color='#7dff8a';out.textContent=tr('win')+': +$'+fmt(pay-b)}
-  else if(pay===b){out.style.color='#ffd24a';out.textContent=tr('push')}
-  else{out.style.color='#ff9a9a';out.textContent=tr('lose')}
+  showWin(out,(Number(pay)||0)-b);
 }
 
 function betBar(c){
@@ -389,9 +392,8 @@ function gRoulette(c){
     c.apply(r);
     refresh();
     mark(n);
-    const pay=Math.max(0,Math.trunc(Number(r.pay)||0));
-    out.style.color=pay>0?'#7dff8a':'#ff9a9a';
-    out.textContent=n+' · '+tr('win')+': $'+fmt(pay);
+    const back=keys.reduce((s,k)=>s+(wins(k,n)?snap[k]:0),0);
+    showWin(out,(Number(r.pay)||0)-back,String(n));
     c.locked=false;
     go.disabled=false;
   };
