@@ -389,8 +389,9 @@ function gRoulette(c){
     c.apply(r);
     refresh();
     mark(n);
-    showRes(out,r.pay,tot);
-    out.textContent=n+' · '+out.textContent;
+    const pay=Math.max(0,Math.trunc(Number(r.pay)||0));
+    out.style.color=pay>0?'#7dff8a':'#ff9a9a';
+    out.textContent=n+' · '+tr('win')+': $'+fmt(pay);
     c.locked=false;
     go.disabled=false;
   };
