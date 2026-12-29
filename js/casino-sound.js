@@ -293,6 +293,15 @@ export const snd={
     [1568,2093,2637].forEach((f,i)=>bell(f,i*0.12,0.2,1.2));
     coinRain(6,0.6,0.3);
   },
+  crown(n,dl){
+    const N=[1319,1568,1760,2093,2349,2637,3136];
+    const f=N[Math.max(0,Math.min(N.length-1,(n||1)-1))];
+    const t=dl||0;
+    bell(f,t,0.3,1.3);
+    tone(f*2,t,0.25,'sine',0.08);
+    tone(f*3,t+0.02,0.18,'sine',0.04);
+    noise(t,0.03,0.12,6000,2);
+  },
   bonus(){
     [[392,0],[523,0.14],[659,0.28],[784,0.42],[1047,0.62]].forEach(p=>{
       tone(p[0],p[1],0.3,'square',0.12);

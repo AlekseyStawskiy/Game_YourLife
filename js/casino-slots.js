@@ -224,6 +224,7 @@ export function makeSlots(c,H){
   const runStop=async(g,fast)=>{
     const st=fast?170:380;
     const h=sp;
+    let cc=0;
     await Promise.all(reels.map((r,i)=>waitQ(i*st).then(()=>{
       const T=quick?150:(fast?380:700);
       if(h)h.slow(i,T);
@@ -231,6 +232,11 @@ export function makeSlots(c,H){
     }).then(()=>{
       if(h)h.stopReel(i);
       snd.reelStop();
+      const nc=g[i].filter(x=>x===6).length;
+      for(let k=0;k<nc;k++){
+        cc++;
+        snd.crown(cc,0.05+k*0.14);
+      }
     })));
     stopTicks();
   };
