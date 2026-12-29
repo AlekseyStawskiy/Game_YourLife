@@ -20,6 +20,7 @@ const {openCasino}=await import('./casino-games.js?v='+V);
 const {openFriends,publishProfile,countFriends}=await import('./friends.js?v='+V);
 const {openMessages,startMessages}=await import('./messages.js?v='+V);
 const {openNotifications,startNotifications}=await import('./notifications.js?v='+V);
+const {HOMES}=await import('./locations.js?v='+V);
 
 const P=(a,txt)=>{if(window.__p)window.__p(a,txt)};
 
@@ -46,8 +47,8 @@ function goTo(loc){
 const fieldsOk=p=>!!(p&&p.v===PROFILE_V&&p.gender&&p.birth&&p.country&&p.ui&&LMAP[p.ui]);
 const isReady=p=>fieldsOk(p)&&!!p.nickKey&&p.nickKey===nickKey(p.name||'');
 
-const AWAY={garden:[-0.8,2.0],home:[0.0,0.2],neon_loft:[0.2,0.6],crimson_den:[0.8,0.8],casino:[0,5.4]};
-const HOME_LOCS=['home','neon_loft','crimson_den'];
+const AWAY={garden:[-0.8,2.0],home:[0.0,0.2],neon_loft:[0.2,0.6],crimson_den:[0.8,0.8],dark_studio:[0.8,2.0],casino:[0,5.4]};
+const HOME_LOCS=HOMES.map(h=>h.loc);
 
 export async function boot(scene){
   const t0=Date.now();

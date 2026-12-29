@@ -2,6 +2,7 @@ const V=window.__v||'0';
 const {buildHome}=await import('./room-home.js?v='+V);
 const {buildNeonLoft}=await import('./room-neon.js?v='+V);
 const {buildCrimsonDen}=await import('./room-crimson.js?v='+V);
+const {buildDarkStudio}=await import('./room-dark-studio.js?v='+V);
 const {buildRestaurant}=await import('./room-restaurant.js?v='+V);
 const {buildGarden}=await import('./room-garden.js?v='+V);
 const {buildCasino}=await import('./room-casino.js?v='+V);
@@ -34,5 +35,6 @@ function home(){
 
 const neon=()=>withCp(buildNeonLoft(),{x:-1.2,z:-1.5});
 const crimson=()=>withCp(buildCrimsonDen(),{x:0.2,z:-2.2});
+const studio=()=>withCp(buildDarkStudio(),{x:-3.4,z:3.3});
 
-export const buildAll=()=>[home(),neon(),crimson(),buildRestaurant(),buildGarden(),buildCasino()];
+export const buildAll=()=>[home(),neon(),crimson(),studio(),buildRestaurant(),buildGarden(),buildCasino()];
