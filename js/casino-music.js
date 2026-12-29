@@ -1,6 +1,6 @@
 const {snd}=await import('./casino-sound.js?v='+(window.__v||'0'));
 
-const BASE=0.21,GAME=0.06;
+const BASE=0.13,GAME=0.035;
 
 function inGame(){
   const k=document.body.children;

@@ -298,31 +298,23 @@ export const snd={
     if(!a||muted)return;
     const N=[698,784,880,988,1047,1175,1319];
     const f=N[Math.max(0,Math.min(N.length-1,(n||1)-1))];
-    const s=a.currentTime+(dl||0),D=1.9;
+    const s=a.currentTime+(dl||0),D=0.45;
     const g=a.createGain();
     g.gain.setValueAtTime(0.0001,s);
-    g.gain.exponentialRampToValueAtTime(0.24,s+0.22);
-    g.gain.exponentialRampToValueAtTime(0.17,s+1.0);
+    g.gain.exponentialRampToValueAtTime(0.22,s+0.02);
     g.gain.exponentialRampToValueAtTime(0.0001,s+D);
     g.connect(master);
-    const lfo=a.createOscillator(),lg=a.createGain();
-    lfo.frequency.value=5.2;
-    lg.gain.value=f*0.007;
-    lfo.connect(lg);
-    lfo.start(s);
-    lfo.stop(s+D+0.05);
-    [[1,'sine',1],[2,'sine',0.35],[3,'sine',0.12],[1.004,'triangle',0.3]].forEach(p=>{
+    [[1,'sine',1],[2,'sine',0.35],[3,'sine',0.12]].forEach(p=>{
       const o=a.createOscillator(),og=a.createGain();
       o.type=p[1];
       o.frequency.setValueAtTime(f*p[0],s);
       og.gain.value=p[2];
-      lg.connect(o.frequency);
       o.connect(og);
       og.connect(g);
       o.start(s);
       o.stop(s+D+0.05);
     });
-    bell(f*3,dl||0,0.05,1.2);
+    bell(f*3,dl||0,0.04,0.4);
   },
   bonus(){
     [[392,0],[523,0.14],[659,0.28],[784,0.42],[1047,0.62]].forEach(p=>{
