@@ -14,16 +14,17 @@ function inGame(){
 export function attachCasinoMusic(room){
   const own=room.tick;
   let audio=null,active=false,wasMuted=false;
+  const away=()=>!room.root.visible||!!document.getElementById('lobby-hint');
   function play(){
-    if(!active||!room.root.visible||snd.muted||!audio.paused)return;
+    if(!active||away()||snd.muted||!audio.paused)return;
     audio.play().catch(()=>{});
   }
   function watch(){
-    const vis=room.root.visible;
-    const target=!vis?0:(inGame()?GAME:BASE);
+    const gone=away();
+    const target=gone?0:(inGame()?GAME:BASE);
     const v=audio.volume+(target-audio.volume)*0.12;
     audio.volume=Math.max(0,Math.min(1,Math.abs(target-v)<0.002?target:v));
-    if(!vis&&audio.volume<0.005){
+    if(gone&&audio.volume<0.005){
       active=false;
       audio.pause();
       if(audio.readyState)audio.currentTime=0;
@@ -39,7 +40,7 @@ export function attachCasinoMusic(room){
     requestAnimationFrame(watch);
   }
   room.tick=function(...args){
-    if(!active){
+    if(!active&&!away()){
       if(!audio){
         audio=new Audio();
         audio.preload='none';
