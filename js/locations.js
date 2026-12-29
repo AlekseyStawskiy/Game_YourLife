@@ -13,7 +13,7 @@ export const HOMES=[
     de:'Eine dunkle Gaming-Höhle mit roten Neonakzenten: leistungsstarker PC, großer Monitor, Bett und gemütliche Regale.',
     es:'Una guarida gamer oscura con neón rojo: PC potente, monitor grande, cama y estantes acogedores.'
   }},
-  {id:'dark_studio',loc:'dark_studio',name:'Dark Studio',size:'medium',price:50000,icon:'🛋️',img:'Фото загрузка/dd18731472d4e28b48301745b11f33a6.jpg',desc:{
+  {id:'dark_studio',loc:'dark_studio',name:'Dark Studio',size:'medium',price:50000,icon:'🛋️',img:'Фото загрузка/image.jpg',desc:{
     ru:'Тёмная студия на двоих: тёмный паркет, кухня с духовкой, кровать и кожаный диван, обеденный стол и ванная с душем.',
     en:'A dark studio for two: dark wood floors, a kitchen with an oven, a bed and leather sofa, a dining table and a bathroom with a shower.',
     uk:'Темна студія на двох: темний паркет, кухня з духовкою, ліжко та шкіряний диван, обідній стіл та ванна з душем.',
