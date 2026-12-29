@@ -68,6 +68,9 @@ export function makeBlackjack(c,H){
   const WELCOME=ru?'Добро пожаловать! Делайте ставки':'Welcome! Place your bets';
   const PLACE=ru?'Выберите фишки для ставки':'Pick chips to bet';
   const NEED=ru?'Сделайте ставку от $50':'Place a bet from $50';
+  const WAIT=ru?'Соединяюсь…':'Connecting…';
+
+  const callT=p=>Promise.race([c.call(p),delay(12000).then(()=>null)]);
 
   c.body.style.gap='8px';
   let st=null,phase='bet',busy=false,needReset=false;
@@ -82,9 +85,10 @@ export function makeBlackjack(c,H){
   const PILL='font:800 20px sans-serif;padding:4px 14px;border-radius:16px;background:rgba(0,0,0,0.6);box-shadow:0 2px 6px rgba(0,0,0,0.6);white-space:nowrap;';
   const dVal=el('div',PILL+'color:#ffb0b0;border:2px solid #ff6a6a;visibility:hidden');
   const pVal=el('div',PILL+'color:#ffe27a;border:2px solid #ffd24a;visibility:hidden');
-  const scores=el('div','display:flex;gap:10px;justify-content:center;align-items:center;width:100%;min-height:36px;padding-right:46px;box-sizing:border-box');
-  scores.appendChild(dVal);
-  scores.appendChild(pVal);
+  const dScore=el('div','display:flex;justify-content:center;align-items:center;width:100%;min-height:36px;padding-right:46px;box-sizing:border-box');
+  dScore.appendChild(dVal);
+  const pScore=el('div','display:flex;justify-content:center;align-items:center;width:100%;min-height:36px;box-sizing:border-box');
+  pScore.appendChild(pVal);
   const shoe=el('div','position:absolute;right:12px;top:6px;width:42px;height:50px');
   [[0,0],[3,-3],[6,-6]].forEach(p=>{
     shoe.appendChild(el('div','position:absolute;left:'+p[0]+'px;top:'+(8+p[1])+'px;width:32px;height:42px;border-radius:5px;border:2px solid #fff;box-sizing:border-box;background:repeating-linear-gradient(45deg,#7a1a2a 0px,#7a1a2a 5px,#5a0f1c 5px,#5a0f1c 10px);box-shadow:0 2px 4px rgba(0,0,0,0.5)'));
@@ -100,11 +104,12 @@ export function makeBlackjack(c,H){
   const betLab=el('div','font:800 15px sans-serif;color:#ffd24a;text-shadow:0 1px 3px #000;min-height:18px;text-align:center');
   dh.row=dRow;
   ph.row=pRow;
-  table.appendChild(scores);
+  table.appendChild(dScore);
   table.appendChild(shoe);
   table.appendChild(dRow);
   table.appendChild(arc);
   table.appendChild(pRow);
+  table.appendChild(pScore);
   table.appendChild(circle);
   table.appendChild(betLab);
 
@@ -353,7 +358,10 @@ export function makeBlackjack(c,H){
     if(busy)return;
     busy=true;
     renderBtns();
-    const r=await c.call({game});
+    out.style.color='#ffd24a';
+    out.textContent=WAIT;
+    const r=await callT({game});
+    out.textContent='';
     if(!r||!r.ok){
       busy=false;
       showErr(out,r);
@@ -392,8 +400,11 @@ export function makeBlackjack(c,H){
     snd.chip();
     clearTable();
     st=null;
-    const rs=await Promise.all([c.call({game:'bj_deal',bet:c.bet}),delay(350)]);
+    out.style.color='#ffd24a';
+    out.textContent=WAIT;
+    const rs=await Promise.all([callT({game:'bj_deal',bet:c.bet}),delay(350)]);
     const r=rs[0];
+    out.textContent='';
     if(!r||!r.ok){
       busy=false;
       c.locked=false;
