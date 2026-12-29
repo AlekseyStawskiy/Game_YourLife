@@ -79,7 +79,12 @@ export function makeBlackjack(c,H){
   const chipFace=(v,s)=>el('div','width:'+s+'px;height:'+s+'px;border-radius:50%;border:'+(s>44?4:3)+'px dashed rgba(255,255,255,0.92);box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:'+CCOL[v]+';color:'+(v===100000?'#2a1a00':'#fff')+';font:800 '+(s>40?12:11)+'px sans-serif;box-shadow:0 3px 5px rgba(0,0,0,0.6),inset 0 0 0 2px rgba(0,0,0,0.25);flex:none',shortAmt(v));
 
   const table=el('div','position:relative;width:100%;max-width:400px;box-sizing:border-box;padding:8px 10px 12px;border-radius:22px 22px 120px 120px/22px 22px 70px 70px;background:radial-gradient(ellipse at 50% 35%,#21985a 0%,#157040 55%,#0b4626 100%);box-shadow:0 0 0 4px #4a2a10,0 0 0 7px #8a5a2a,0 0 0 9px #d9a93a,0 12px 24px rgba(0,0,0,0.65),inset 0 0 50px rgba(0,0,0,0.45);display:flex;flex-direction:column;align-items:center;gap:2px;flex:none');
-  const dVal=el('div','position:absolute;left:14px;top:10px;font:700 14px sans-serif;color:#fff;text-shadow:0 1px 3px #000');
+  const PILL='font:800 20px sans-serif;padding:4px 14px;border-radius:16px;background:rgba(0,0,0,0.6);box-shadow:0 2px 6px rgba(0,0,0,0.6);white-space:nowrap;';
+  const dVal=el('div',PILL+'color:#ffb0b0;border:2px solid #ff6a6a;visibility:hidden');
+  const pVal=el('div',PILL+'color:#ffe27a;border:2px solid #ffd24a;visibility:hidden');
+  const scores=el('div','display:flex;gap:10px;justify-content:center;align-items:center;width:100%;min-height:36px;padding-right:46px;box-sizing:border-box');
+  scores.appendChild(dVal);
+  scores.appendChild(pVal);
   const shoe=el('div','position:absolute;right:12px;top:6px;width:42px;height:50px');
   [[0,0],[3,-3],[6,-6]].forEach(p=>{
     shoe.appendChild(el('div','position:absolute;left:'+p[0]+'px;top:'+(8+p[1])+'px;width:32px;height:42px;border-radius:5px;border:2px solid #fff;box-sizing:border-box;background:repeating-linear-gradient(45deg,#7a1a2a 0px,#7a1a2a 5px,#5a0f1c 5px,#5a0f1c 10px);box-shadow:0 2px 4px rgba(0,0,0,0.5)'));
@@ -88,7 +93,6 @@ export function makeBlackjack(c,H){
   const arc=el('div','width:100%;height:44px;pointer-events:none');
   arc.innerHTML='<svg viewBox="0 0 400 50" width="100%" height="100%"><defs><path id="bjarc" d="M30,8 Q200,52 370,8"/></defs><text fill="#f3d27a" font-family="Georgia,serif" font-size="22" font-weight="800" letter-spacing="7" text-anchor="middle"><textPath href="#bjarc" startOffset="50%">BLACKJACK</textPath></text><text x="200" y="46" fill="rgba(255,235,170,0.75)" font-family="Georgia,serif" font-size="13" letter-spacing="8" text-anchor="middle">♠ ♥ ♦ ♣</text></svg>';
   const pRow=el('div','display:flex;justify-content:center;align-items:center;min-height:82px;width:100%;padding-left:22px;box-sizing:border-box');
-  const pVal=el('div','font:700 14px sans-serif;color:#fff;text-shadow:0 1px 3px #000;min-height:18px');
   const circle=el('div','position:relative;width:84px;height:68px;margin-top:2px');
   circle.appendChild(el('div','position:absolute;left:10px;top:2px;width:64px;height:64px;border-radius:50%;border:3px dashed rgba(243,210,122,0.8);box-sizing:border-box'));
   const pileBox=el('div','position:absolute;left:0;top:0;width:84px;height:68px');
@@ -96,12 +100,11 @@ export function makeBlackjack(c,H){
   const betLab=el('div','font:800 15px sans-serif;color:#ffd24a;text-shadow:0 1px 3px #000;min-height:18px;text-align:center');
   dh.row=dRow;
   ph.row=pRow;
-  table.appendChild(dVal);
+  table.appendChild(scores);
   table.appendChild(shoe);
   table.appendChild(dRow);
   table.appendChild(arc);
   table.appendChild(pRow);
-  table.appendChild(pVal);
   table.appendChild(circle);
   table.appendChild(betLab);
 
@@ -131,11 +134,13 @@ export function makeBlackjack(c,H){
     if(!shown.d.length&&!shown.p.length){
       dVal.textContent='';
       pVal.textContent='';
-      return;
+    }else{
+      const d=calc(shown.d),p=calc(shown.p);
+      dVal.textContent=shown.d.length?(tr('dealer')+': '+d.t):'';
+      pVal.textContent=shown.p.length?(tr('you')+': '+((p.soft&&p.t<21&&!(st&&st.done))?(p.low+' / '+p.t):p.t)):'';
     }
-    const d=calc(shown.d),p=calc(shown.p);
-    dVal.textContent=shown.d.length?(tr('dealer')+': '+d.t):'';
-    pVal.textContent=shown.p.length?(tr('you')+': '+((p.soft&&p.t<21&&!(st&&st.done))?(p.low+' / '+p.t):p.t)):'';
+    dVal.style.visibility=dVal.textContent?'visible':'hidden';
+    pVal.style.visibility=pVal.textContent?'visible':'hidden';
   };
 
   const addCard=async(h,key,n,down)=>{
