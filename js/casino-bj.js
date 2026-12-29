@@ -85,7 +85,7 @@ export function makeBlackjack(c,H){
   const PILL='font:800 20px sans-serif;padding:4px 14px;border-radius:16px;background:rgba(0,0,0,0.6);box-shadow:0 2px 6px rgba(0,0,0,0.6);white-space:nowrap;';
   const dVal=el('div',PILL+'color:#ffb0b0;border:2px solid #ff6a6a;visibility:hidden');
   const pVal=el('div',PILL+'color:#ffe27a;border:2px solid #ffd24a;visibility:hidden');
-  const dScore=el('div','display:flex;justify-content:center;align-items:center;width:100%;min-height:36px;padding-right:46px;box-sizing:border-box');
+  const dScore=el('div','display:flex;justify-content:center;align-items:center;width:100%;min-height:36px;box-sizing:border-box');
   dScore.appendChild(dVal);
   const pScore=el('div','display:flex;justify-content:center;align-items:center;width:100%;min-height:36px;box-sizing:border-box');
   pScore.appendChild(pVal);
@@ -97,9 +97,10 @@ export function makeBlackjack(c,H){
   const arc=el('div','width:100%;height:44px;pointer-events:none');
   arc.innerHTML='<svg viewBox="0 0 400 50" width="100%" height="100%"><defs><path id="bjarc" d="M30,8 Q200,52 370,8"/></defs><text fill="#f3d27a" font-family="Georgia,serif" font-size="22" font-weight="800" letter-spacing="7" text-anchor="middle"><textPath href="#bjarc" startOffset="50%">BLACKJACK</textPath></text><text x="200" y="46" fill="rgba(255,235,170,0.75)" font-family="Georgia,serif" font-size="13" letter-spacing="8" text-anchor="middle">♠ ♥ ♦ ♣</text></svg>';
   const pRow=el('div','display:flex;justify-content:center;align-items:center;min-height:82px;width:100%;padding-left:22px;box-sizing:border-box');
-  const circle=el('div','position:relative;width:84px;height:68px;margin-top:2px');
-  circle.appendChild(el('div','position:absolute;left:10px;top:2px;width:64px;height:64px;border-radius:50%;border:3px dashed rgba(243,210,122,0.8);box-sizing:border-box'));
-  const pileBox=el('div','position:absolute;left:0;top:0;width:84px;height:68px');
+  const circle=el('div','position:relative;width:100%;height:68px;margin-top:2px');
+  const ring=el('div','position:absolute;left:50%;top:2px;margin-left:-32px;width:64px;height:64px;border-radius:50%;border:3px dashed rgba(243,210,122,0.8);box-sizing:border-box');
+  circle.appendChild(ring);
+  const pileBox=el('div','position:absolute;left:0;top:0;width:100%;height:68px;display:flex;justify-content:center;align-items:flex-end;gap:3px;padding-bottom:2px;box-sizing:border-box');
   circle.appendChild(pileBox);
   const betLab=el('div','font:800 15px sans-serif;color:#ffd24a;text-shadow:0 1px 3px #000;min-height:18px;text-align:center');
   dh.row=dRow;
@@ -119,14 +120,25 @@ export function makeBlackjack(c,H){
   };
   const drawPile=(animLast)=>{
     pileBox.innerHTML='';
-    const vis=pile.slice(-7);
-    vis.forEach((v,k)=>{
-      const f=chipFace(v,42);
-      f.style.position='absolute';
-      f.style.left='21px';
-      f.style.top=(20-k*3)+'px';
-      if(animLast&&k===vis.length-1)f.style.animation='bjPop 0.2s ease-out';
-      pileBox.appendChild(f);
+    ring.style.display=pile.length?'none':'block';
+    const lastV=pile.length?pile[pile.length-1]:0;
+    CHIPS.forEach(v=>{
+      const n=pile.filter(x=>x===v).length;
+      if(!n)return;
+      const vis=Math.min(n,9);
+      const stack=el('div','position:relative;flex:none;width:38px;height:'+(38+(vis-1)*3)+'px');
+      for(let k=0;k<vis;k++){
+        const f=chipFace(v,38);
+        f.style.position='absolute';
+        f.style.left='0';
+        f.style.bottom=(k*3)+'px';
+        if(animLast&&v===lastV&&k===vis-1)f.style.animation='bjPop 0.2s ease-out';
+        stack.appendChild(f);
+      }
+      if(n>9){
+        stack.appendChild(el('div','position:absolute;right:-4px;top:-8px;padding:0 4px;border-radius:8px;background:#000;color:#ffd24a;font:800 11px sans-serif;border:1px solid #ffd24a','×'+n));
+      }
+      pileBox.appendChild(stack);
     });
   };
   const syncBet=(animLast)=>{
