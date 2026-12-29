@@ -87,7 +87,7 @@ window.addEventListener('unhandledrejection',function(e){showErr('ERROR: '+((e.r
 </div>
 <div id="hud"></div>
 <script type="module">
-fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v)window.__v=String(j.v)}).catch(function(){}).then(function(){return import('./js/main.js?v='+window.__v)});
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v)window.__v=String(j.v)}).catch(function(){}).then(function(){return import('./js/main.js?v='+window.__v)}).then(function(){return import('./js/donate.js?v='+window.__v)});
 </script>
 </body>
 </html>
