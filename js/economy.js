@@ -17,7 +17,7 @@ export function payTiers(job,lvl){
   return u.map(x=>x*(4+lvl));
 }
 
-let wallet={usd:0,level:1,shifts:0,jobs:{},homes:{},items:{},casinoDay:0,casinoNet:0};
+let wallet={usd:0,stars:0,level:1,shifts:0,jobs:{},homes:{},items:{},casinoDay:0,casinoNet:0};
 const subs=[];
 export const getWallet=()=>wallet;
 export const onWallet=fn=>{subs.push(fn)};
@@ -69,10 +69,10 @@ export async function ensureWallet(){
       const d=s.data();
       const homes=await loadSub(uid,'homes');
       const items=await loadSub(uid,'items');
-      set({usd:d.usd|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{},homes,items,casinoDay:d.casinoDay|0,casinoNet:d.casinoNet|0});
+      set({usd:d.usd|0,stars:d.stars|0,level:(d.level|0)||1,shifts:d.shifts|0,jobs:d.jobs||{},homes,items,casinoDay:d.casinoDay|0,casinoNet:d.casinoNet|0});
     }else{
       await setDoc(ref,{usd:0,shifts:0,level:1});
-      set({usd:0,level:1,shifts:0,jobs:{},homes:{},items:{},casinoDay:0,casinoNet:0});
+      set({usd:0,stars:0,level:1,shifts:0,jobs:{},homes:{},items:{},casinoDay:0,casinoNet:0});
     }
     loadCatalog();
     return true;

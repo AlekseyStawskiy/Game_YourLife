@@ -35,7 +35,7 @@ function renderStats(){
   }
   const inHud=!!(hud&&grp&&grp.parentNode===hud);
   if(inHud){
-    s.style.cssText='align-self:center;display:flex;pointer-events:none;font-family:sans-serif';
+    s.style.cssText='align-self:center;display:flex;flex-direction:column;gap:3px;pointer-events:none;font-family:sans-serif';
     if(s.parentNode!==hud||s.nextSibling!==grp)hud.insertBefore(s,grp);
   }else{
     s.style.cssText='position:fixed;left:88px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:20;display:flex;flex-direction:column;gap:6px;pointer-events:none;font-family:sans-serif';
@@ -52,6 +52,18 @@ function renderStats(){
   const v=(shown===null)?(Number(W.usd)||0):shown;
   a.textContent='💵 '+fmt(Math.round(v));
   s.appendChild(a);
+  const sv=Math.round(Number(W.stars)||0);
+  if(sv>0){
+    const b=pill();
+    if(inHud){
+      b.style.padding='3px 6px';
+      b.style.gap='3px';
+      b.style.font='700 10px sans-serif';
+      b.style.borderRadius='11px';
+    }
+    b.textContent='⭐ '+fmt(sv);
+    s.appendChild(b);
+  }
 }
 
 function popDelta(d){
