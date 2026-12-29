@@ -9,11 +9,12 @@ const {getUI}=await import('./i18n.js?v='+V);
 const {sheet,BTN}=await import('./util.js?v='+V);
 const {hideLobby}=await import('./lobby.js?v='+V);
 const {closeFriends}=await import('./friends.js?v='+V);
+const {HOMES}=await import('./locations.js?v='+V);
 
 const SB_URL='https://hjxmgesnhnrtzxhxyshe.supabase.co';
 const SB_KEY='sb_publishable_'+'BPGk7qmourugUzWD8LL7oQ_P7CraCbV';
 const PUBLIC=['restaurant','garden','casino'];
-const HOUSES=['home','neon_loft','crimson_den'];
+const HOUSES=HOMES.map(h=>h.loc);
 const CHAT_TOP='calc(env(safe-area-inset-top,0px) + 14px)';
 const LIMIT=60;
 const PH={ru:'Сообщение в чат',uk:'Повідомлення в чат',en:'Chat message',de:'Chat-Nachricht',es:'Mensaje al chat'};
