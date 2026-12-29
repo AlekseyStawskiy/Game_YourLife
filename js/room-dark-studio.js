@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const V=window.__v||'0';
 const {mat,em,bx,cyl,canvasTex}=await import('./blocks.js?v='+V);
 
-const H=4.4,LH=1.2,DH=3.5,S=1.3;
+const H=4.4,LH=1.2,DH=3.5,S=1.8;
 
 function floorTex(){
   return canvasTex(256,256,(g)=>{
@@ -310,5 +310,5 @@ export function buildDarkStudio(){
     [3.9,5,2.65,4.35]
   ];
   const obst=obst0.map(o=>[o[0]*S,o[1]*S,o[2]*S,o[3]*S]);
-  return {id:'dark_studio',root:top,gB,gL,obst,spawn:[3.0*S,1.9*S],half:6.5,zoom:0.62,zmin:0.4,tick};
+  return {id:'dark_studio',root:top,gB,gL,obst,spawn:[3.0*S,1.9*S],half:9.0,zoom:0.45,zmin:0.29,tick};
 }
