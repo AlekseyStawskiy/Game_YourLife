@@ -2,7 +2,7 @@ import {getAuth} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.
 
 const V=window.__v||'0';
 const URL_FN='https://hjxmgesnhnrtzxhxyshe.supabase.co/functions/v1/rapid-endpoint';
-const MAXDON=10000;
+const MAXDON=67000;
 const SHOP=[
   {id:'s67',stars:67,usd:10000},
   {id:'s335',stars:335,usd:50000},
@@ -80,14 +80,14 @@ async function openModal(){
   inp.inputMode='numeric';
   inp.min='1';
   inp.max=String(MAXDON);
-  inp.placeholder='Сколько ⭐ (1–10 000)';
+  inp.placeholder='Сколько ⭐ (1–67 000)';
   box.appendChild(inp);
   const dBtn=mk('button','display:block;width:100%;margin:6px 0 12px;padding:12px;border-radius:12px;border:1px solid rgba(255,215,94,.8);background:rgba(120,90,10,.9);color:#fff;font:700 15px sans-serif;cursor:pointer','Задонатить');
   dBtn.onclick=async()=>{
     if(busy)return;
     const n=Math.floor(Number(inp.value));
     if(!(n>=1&&n<=MAXDON)){
-      msg.textContent='Введите от 1 до 10 000 ⭐';
+      msg.textContent='Введите от 1 до 67 000 ⭐';
       return;
     }
     const app=tgApp();
