@@ -53,17 +53,15 @@ function renderStats(){
   a.textContent='💵 '+fmt(Math.round(v));
   s.appendChild(a);
   const sv=Math.round(Number(W.stars)||0);
-  if(sv>0){
-    const b=pill();
-    if(inHud){
-      b.style.padding='3px 6px';
-      b.style.gap='3px';
-      b.style.font='700 10px sans-serif';
-      b.style.borderRadius='11px';
-    }
-    b.textContent='⭐ '+fmt(sv);
-    s.appendChild(b);
+  const b=pill();
+  if(inHud){
+    b.style.padding='3px 6px';
+    b.style.gap='3px';
+    b.style.font='700 10px sans-serif';
+    b.style.borderRadius='11px';
   }
+  b.textContent='⭐ '+fmt(sv);
+  s.appendChild(b);
 }
 
 function popDelta(d){

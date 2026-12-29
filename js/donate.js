@@ -1,7 +1,7 @@
 import {getAuth} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const V=window.__v||'0';
-const URL_FN='https://hjxmgesnhnrtzxhxyshe.supabase.co/functions/v1/smooth-api';
+const URL_FN='https://hjxmgesnhnrtzxhxyshe.supabase.co/functions/v1/rapid-endpoint';
 const MAXDON=10000;
 const SHOP=[
   {id:'s67',stars:67,usd:10000},
