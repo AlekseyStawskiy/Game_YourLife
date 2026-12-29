@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const V=window.__v||'0';
 const {mat,em,bx,cyl,canvasTex}=await import('./blocks.js?v='+V);
 
-const H=4.4,LH=1.2,DH=3.5,S=1.8;
+const H=4.4,LH=1.2,DH=3.5,S=1.8,SY=1.3;
 
 function floorTex(){
   return canvasTex(256,256,(g)=>{
@@ -36,7 +36,7 @@ function tileTex(){
 export function buildDarkStudio(){
   const top=new THREE.Group();
   const root=new THREE.Group();
-  root.scale.set(S,S,S);
+  root.scale.set(S,SY,S);
   top.add(root);
   const gB=new THREE.Group(),gL=new THREE.Group(),gR=new THREE.Group(),gF=new THREE.Group();
   root.add(gB);
